@@ -3,8 +3,8 @@
 // Survoler ou atteindre au clavier une boutique du plan, ou une ligne de
 // la légende, allume ce projet dans les deux et affiche sa fiche. Ouvrir
 // un projet referme la section en diagonale, puis la page du projet
-// s'ouvre avec le mouvement inverse. Sur petit écran, le plan défile au
-// départ jusqu'au repère « Vous êtes ici ».
+// s'ouvre avec le mouvement inverse. À l'arrivée, la maquette se
+// construit ; sur petit écran, elle défile jusqu'au repère « Vous êtes ici ».
 
 import { playDiagonalExit, markDiagonalTransition } from "./page-transition";
 
@@ -57,6 +57,23 @@ export function initProjectMap() {
 
   // Au départ : le projet suivant
   setActive(root.dataset.initial);
+
+  // Arrivée : la maquette se construit (bâtiments puis enseignes)
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const svg = root.querySelector(".pmap-svg");
+  if (!reduced && svg && "IntersectionObserver" in window) {
+    root.classList.add("has-build");
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          root.classList.add("is-built");
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.3 }
+    );
+    observer.observe(svg);
+  }
 
   // Petit écran : le plan défile pour montrer « Vous êtes ici »
   const scroller = root.querySelector("[data-pmap-scroll]");

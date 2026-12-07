@@ -227,7 +227,7 @@ const sections = [
     </div>
 
     <!-- Navigation entre projets : le plan des projets -->
-    <ProjectMap projects={projects} current={project} />
+    <ProjectMap projects={projects} current={project} theme={bodyIsDark ? "dark" : "light"} />
   </div>
 </Layout>
 
@@ -288,7 +288,8 @@ const sections = [
   .project-body-inner {
     max-width: 1240px;
     margin: 0 auto;
-    padding: clamp(3rem, 6vw, 5rem) var(--container-padding) clamp(4rem, 8vw, 7rem);
+    /* en bas : le plan des projets prend le relais */
+    padding: clamp(3rem, 6vw, 5rem) var(--container-padding) clamp(1rem, 2vw, 1.5rem);
   }
 
   .project-back {

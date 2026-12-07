@@ -27,9 +27,11 @@ import type { Project } from "../lib/supabase";
 interface Props {
   projects: Project[];
   current: Project;
+  // fond de la page projet (pour la couleur du header)
+  theme?: "dark" | "light";
 }
 
-const { projects, current } = Astro.props;
+const { projects, current, theme = "light" } = Astro.props;
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 const clean = (list: string[] | null | undefined) => (list ?? []).map((s) => s.trim()).filter(Boolean);
@@ -183,7 +185,7 @@ for (let x = 40; x < worldW - 40; x += 48) {
 }
 
 type Tree = { x: number; y: number; r: number };
-const lotLayer: { polys: Poly[]; trees: Tree[]; side: Side }[] = lots.map((lot) => {
+const lotLayer: { polys: Poly[]; trees: Tree[]; side: Side; x: number }[] = lots.map((lot) => {
   const side: Side = lot.y < walkY ? "back" : "front";
   if (lot.kind === "parking") {
     const polys: Poly[] = [plate(lot.x, lot.y, lot.w, lot.d, 0.6, "#5d5b63")];
@@ -200,7 +202,7 @@ const lotLayer: { polys: Poly[]; trees: Tree[]; side: Side }[] = lots.map((lot) 
       polys.push(...box(cx, lot.y + 34, 1, 36, 64, 12, color));
       polys.push(...box(cx + 4, lot.y + 50, 13, 28, 30, 9, lighten(color, 0.35)));
     }
-    return { polys, trees: [], side };
+    return { polys, trees: [], side, x: lot.x };
   }
   const polys: Poly[] = [plate(lot.x, lot.y, lot.w, lot.d, 0.6, "#d9e3cf")];
   const trees: Tree[] = [];
@@ -208,7 +210,7 @@ const lotLayer: { polys: Poly[]; trees: Tree[]; side: Side }[] = lots.map((lot) 
   for (let i = 0; i < count; i++) {
     trees.push({ x: lot.x + (lot.w / count) * (i + 0.5), y: lot.y + lot.d * (i % 2 ? 0.3 : 0.7), r: 15 + ((i * 5) % 7) });
   }
-  return { polys, trees, side };
+  return { polys, trees, side, x: lot.x };
 });
 
 // Mobilier d'une boutique, selon le type de site
@@ -257,7 +259,7 @@ function furnish(kind: Furnish, x: number, y: number, w: number, d: number, colo
 // Bâtiments : sol, murs du fond et de gauche (pleins), cloisons,
 // mobilier, vitrine côté allée. Le mur côté visiteur est coupé.
 type ShopDraw = { shop: (typeof shops)[number]; floor: Poly; furniture: Poly[]; color: string };
-type BuildingDraw = { side: Side; under: Poly[]; shops: ShopDraw[]; over: Poly[] };
+type BuildingDraw = { side: Side; x: number; under: Poly[]; shops: ShopDraw[]; over: Poly[] };
 const buildingLayers: BuildingDraw[] = buildings.map((b) => {
   const color = b.sector.color;
   const wallColor = lighten(color, 0.15);
@@ -295,7 +297,7 @@ const buildingLayers: BuildingDraw[] = buildings.map((b) => {
     over.push(...box(b.x + b.w / 2 + 30, b.y + b.d - WALL, 3, b.w / 2 - 30, WALL, 10, wallColor));
   }
   over.push(...box(b.x + b.w - WALL, b.y + WALL, 3, WALL, b.d - WALL, 10, darken(wallColor, 0.05)));
-  return { side: b.side, under, shops: shopsDraw, over: [...partitions.flat(), ...over] };
+  return { side: b.side, x: b.x, under, shops: shopsDraw, over: [...partitions.flat(), ...over] };
 });
 
 // Terrain libre : dalle hachurée et panneau
@@ -352,15 +354,23 @@ const maxY = Math.max(...allPoints.map((p) => p[1])) + 20;
 const viewW = maxX - minX;
 const viewH = maxY - minY;
 
-const pageCount = (n: number) => `${n} page${n > 1 ? "s" : ""}`;
+// Apparition : la maquette se construit de l'entrée vers le fond
+const rise = (x: number) => `--d:${Math.round((Math.max(0, x) / worldW) * 700)}ms`;
+const riseScreen = (sx: number) => `--d:${Math.round(((sx - minX) / viewW) * 700) + 350}ms`;
 const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sector, shop.year].filter(Boolean).join(" · ");
 ---
 
 {shops.length > 1 && (
-  <section class="pmap" data-pmap data-initial={initial.slug} data-header-theme="dark" aria-labelledby="pmap-title">
+  <section class="pmap" data-pmap data-initial={initial.slug} data-header-theme={theme} aria-labelledby="pmap-title">
     <div class="pmap-head">
-      <span class="pmap-kicker">Plan des projets</span>
-      <h2 class="pmap-title" id="pmap-title">Où aller ensuite ?</h2>
+      <div>
+        <span class="pmap-kicker">Plan des projets</span>
+        <h2 class="pmap-title" id="pmap-title">Continuer la visite</h2>
+      </div>
+      <p class="pmap-intro">
+        Chaque bâtiment regroupe un type de site, chaque boutique est un projet.
+        Survolez une boutique pour la découvrir, entrez pour la visiter.
+      </p>
     </div>
 
     <!-- ============ La maquette ============ -->
@@ -380,7 +390,7 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
 
           <!-- Côté du fond : jardins, parkings, bâtiments -->
           {lotLayer.filter((l) => l.side === "back").map((lot) => (
-            <g aria-hidden="true">
+            <g aria-hidden="true" class="pmap-rise" style={rise(lot.x)}>
               {lot.polys.map((p) => <polygon points={p.points} fill={p.fill} />)}
               {lot.trees.map((t) => {
                 const [bx, by] = P(t.x, t.y, 0);
@@ -397,7 +407,7 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
           ))}
 
           {buildingLayers.filter((b) => b.side === "back").map((b) => (
-            <g class="pmap-building">
+            <g class="pmap-building pmap-rise" style={rise(b.x)}>
               {b.under.map((p) => <polygon points={p.points} fill={p.fill} class={p.cls} />)}
               {b.shops.map((s) =>
                 s.shop.here ? (
@@ -417,13 +427,13 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
           ))}
 
           <!-- Entrée -->
-          <g aria-hidden="true">
+          <g aria-hidden="true" class="pmap-rise" style={rise(0)}>
             {archPolys.map((p) => <polygon points={p.points} fill={p.fill} />)}
           </g>
 
           <!-- Côté visiteur : jardins, parking, bâtiments, terrain libre -->
           {lotLayer.filter((l) => l.side === "front").map((lot) => (
-            <g aria-hidden="true">
+            <g aria-hidden="true" class="pmap-rise" style={rise(lot.x)}>
               {lot.polys.map((p) => <polygon points={p.points} fill={p.fill} />)}
               {lot.trees.map((t) => {
                 const [bx, by] = P(t.x, t.y, 0);
@@ -440,7 +450,7 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
           ))}
 
           {buildingLayers.filter((b) => b.side === "front").map((b) => (
-            <g class="pmap-building">
+            <g class="pmap-building pmap-rise" style={rise(b.x)}>
               {b.under.map((p) => <polygon points={p.points} fill={p.fill} class={p.cls} />)}
               {b.shops.map((s) =>
                 s.shop.here ? (
@@ -460,7 +470,7 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
           ))}
 
           <!-- Terrain libre → contact -->
-          <a class="pmap-vacant" href="/contact" aria-label="Terrain disponible : votre projet ici ? Nous contacter">
+          <a class="pmap-vacant pmap-rise" style={rise(vacant.x)} href="/contact" aria-label="Terrain disponible : votre projet ici ? Nous contacter">
             {vacantPolys.map((p) => <polygon points={p.points} fill={p.fill} class={p.cls} />)}
             <line class="pmap-vacant-post" x1={vacantPost[0][0]} y1={vacantPost[0][1]} x2={vacantPost[1][0]} y2={vacantPost[1][1]} />
             <g transform={`translate(${vacantSign[0].toFixed(1)}, ${vacantSign[1].toFixed(1)})`}>
@@ -472,7 +482,7 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
 
           <!-- Enseignes des secteurs -->
           {sectorSigns.map((sign) => (
-            <g aria-hidden="true" transform={`translate(${sign.x.toFixed(1)}, ${sign.y.toFixed(1)})`}>
+            <g aria-hidden="true" class="pmap-fade" style={riseScreen(sign.x)} transform={`translate(${sign.x.toFixed(1)}, ${sign.y.toFixed(1)})`}>
               <rect class="pmap-sector-sign" x="0" y="-11" width={sign.w} height="22" rx="4" fill={sign.color} />
               <text class="pmap-sector-text" x="13" y="0" dominant-baseline="central">{sign.name}</text>
             </g>
@@ -490,18 +500,18 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
               </g>
             );
             return sign.shop.here ? (
-              <g class="pmap-shop-sign is-here" data-pmap-store={sign.shop.slug} transform={`translate(${sign.x.toFixed(1)}, ${sign.y.toFixed(1)})`} aria-hidden="true">
+              <g class="pmap-shop-sign pmap-fade is-here" style={riseScreen(sign.x)} data-pmap-store={sign.shop.slug} transform={`translate(${sign.x.toFixed(1)}, ${sign.y.toFixed(1)})`} aria-hidden="true">
                 {inner}
               </g>
             ) : (
-              <a class="pmap-shop-sign" href={sign.shop.href} data-pmap-store={sign.shop.slug} data-pmap-link transform={`translate(${sign.x.toFixed(1)}, ${sign.y.toFixed(1)})`} tabindex="-1" aria-hidden="true">
+              <a class="pmap-shop-sign pmap-fade" style={riseScreen(sign.x)} href={sign.shop.href} data-pmap-store={sign.shop.slug} data-pmap-link transform={`translate(${sign.x.toFixed(1)}, ${sign.y.toFixed(1)})`} tabindex="-1" aria-hidden="true">
                 {inner}
               </a>
             );
           })}
 
           <!-- Entrée : panneau -->
-          <g aria-hidden="true" transform={`translate(${archLabel[0].toFixed(1)}, ${archLabel[1].toFixed(1)})`}>
+          <g aria-hidden="true" class="pmap-fade" style={riseScreen(archLabel[0])} transform={`translate(${archLabel[0].toFixed(1)}, ${archLabel[1].toFixed(1)})`}>
             <rect class="pmap-entry-sign" x="-34" y="-11" width="68" height="22" rx="4" />
             <text class="pmap-entry-text" text-anchor="middle" dominant-baseline="central">Entrée</text>
           </g>
@@ -519,7 +529,7 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
 
           <!-- Vous êtes ici -->
           {herePin && (
-            <g class="pmap-here" aria-hidden="true" data-pmap-here>
+            <g class="pmap-here pmap-fade" style="--d:1200ms" aria-hidden="true" data-pmap-here>
               <ellipse class="pmap-here-pulse" cx={herePin.baseX} cy={herePin.baseY} rx="16" ry="7" />
               <line class="pmap-here-stem" x1={herePin.baseX} y1={herePin.baseY} x2={herePin.x} y2={herePin.y} />
               <circle class="pmap-here-dot" cx={herePin.x} cy={herePin.y} r="9" />
@@ -612,49 +622,98 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
 </script>
 
 <style>
+  /* La section prolonge la page projet : même fond, même texte */
   .pmap {
     --ink: #1d1c22;
     position: relative;
-    padding: clamp(4.5rem, 9vw, 7rem) var(--container-padding) clamp(3.5rem, 7vw, 5.5rem);
-    background: var(--color-night);
-    color: var(--color-cream);
+    padding: 0 0 clamp(3.5rem, 7vw, 5.5rem);
+    background: var(--project-bg, var(--bg-primary));
+    color: var(--project-text, var(--text-primary));
   }
   .pmap-head,
-  .pmap-board,
   .pmap-directory {
-    max-width: 1240px;
+    box-sizing: border-box;
+    max-width: calc(1240px + 2 * var(--container-padding));
     margin-left: auto;
     margin-right: auto;
+    padding-left: var(--container-padding);
+    padding-right: var(--container-padding);
   }
 
-  /* ---------- En-tête ---------- */
+  /* ---------- En-tête : comme une section de l'étude de cas ---------- */
   .pmap-head {
-    margin-bottom: clamp(2rem, 4vw, 3rem);
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 1.5rem clamp(2rem, 5vw, 5rem);
+    align-items: end;
+  }
+  .pmap-head > div,
+  .pmap-intro {
+    padding-top: clamp(2.5rem, 6vw, 4.5rem);
+  }
+  .pmap-head::before {
+    content: "";
+    grid-column: 1 / -1;
+    grid-row: 1;
+    align-self: start;
+    border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  }
+  .pmap-head > div {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .pmap-intro {
+    grid-column: 2;
+    grid-row: 1;
+    max-width: 34rem;
+    margin: 0;
+    line-height: 1.7;
+    opacity: 0.75;
   }
   .pmap-kicker {
     display: block;
-    margin-bottom: 0.75rem;
+    margin-bottom: 1rem;
     font-family: var(--font-mono);
     font-size: 0.7rem;
     text-transform: uppercase;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.12em;
     color: var(--accent);
   }
   .pmap-title {
     margin: 0;
-    font-weight: 800;
-    font-size: clamp(2.2rem, 6vw, 4.5rem);
-    line-height: 0.95;
-    letter-spacing: -0.02em;
-    text-transform: uppercase;
+    font-weight: 300;
+    font-size: clamp(1.75rem, 3.4vw, 2.75rem);
+    line-height: 1.1;
   }
 
-  /* ---------- Maquette ---------- */
-  .pmap-scroll {
-    border-radius: 18px;
-    background: #f6f2ed;
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 40px 80px -40px rgba(0, 0, 0, 0.8);
+  /* ---------- Maquette : pleine largeur, posée sur la page ---------- */
+  .pmap-board {
+    max-width: 1680px;
+    margin: clamp(1rem, 3vw, 2rem) auto 0;
+    padding: 0 clamp(0.25rem, 2vw, 2rem);
   }
+
+  /* La maquette se construit à l'arrivée (classes posées par le script).
+     Les transitions ne jouent qu'à l'apparition : le masquage est immédiat. */
+  .pmap.has-build .pmap-rise {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  .pmap.has-build .pmap-fade {
+    opacity: 0;
+  }
+  .pmap.has-build.is-built .pmap-rise {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.6s var(--ease-default) var(--d, 0ms),
+      transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms);
+  }
+  .pmap.has-build.is-built .pmap-fade {
+    opacity: 1;
+    transition: opacity 0.5s var(--ease-default) var(--d, 0ms);
+  }
+
   .pmap-svg {
     display: block;
     width: 100%;
@@ -882,7 +941,7 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
     gap: 0.6rem;
     margin: 0 0 0.5rem;
     padding-bottom: 0.6rem;
-    border-bottom: 1px solid color-mix(in srgb, var(--color-cream) 18%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent);
     font-family: var(--font-mono);
     font-size: 0.7rem;
     text-transform: uppercase;
@@ -931,7 +990,7 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
     color: var(--sector);
   }
   .pmap-item:focus-visible {
-    outline: 2px solid var(--color-cream);
+    outline: 2px solid currentColor;
     outline-offset: 2px;
   }
 
@@ -940,7 +999,7 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
     flex-direction: column;
     align-items: flex-start;
     padding-left: clamp(0rem, 3vw, 2.5rem);
-    border-left: 1px solid color-mix(in srgb, var(--color-cream) 18%, transparent);
+    border-left: 1px solid color-mix(in srgb, currentColor 18%, transparent);
   }
   .pmap-card-meta {
     margin: 0 0 0.9rem;
@@ -994,7 +1053,7 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
   .pmap-card-link:focus-visible {
     background: var(--accent);
     border-color: var(--accent);
-    color: var(--color-night);
+    color: var(--project-bg, var(--bg-primary));
   }
   .pmap-card-link.is-disabled {
     pointer-events: none;
@@ -1003,6 +1062,17 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
 
   /* ---------- Petit écran : la maquette se parcourt en glissant ---------- */
   @media (max-width: 900px) {
+    .pmap-head {
+      grid-template-columns: 1fr;
+    }
+    .pmap-intro {
+      grid-column: 1;
+      grid-row: 2;
+      padding-top: 0;
+    }
+    .pmap-board {
+      padding: 0;
+    }
     .pmap-scroll {
       overflow-x: auto;
       overscroll-behavior-x: contain;
@@ -1015,6 +1085,7 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
     .pmap-swipe {
       display: block;
       margin: 0.75rem 0 0;
+      padding: 0 var(--container-padding);
       font-family: var(--font-mono);
       font-size: 0.65rem;
       text-transform: uppercase;
@@ -1028,7 +1099,7 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
       padding-left: 0;
       padding-top: 1.5rem;
       border-left: 0;
-      border-top: 1px solid color-mix(in srgb, var(--color-cream) 18%, transparent);
+      border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
     }
   }
 </style>
