@@ -1,0 +1,1034 @@
+---
+// Navigation entre projets : le plan des projets, en 3D isométrique.
+//
+// Un centre commercial vu en coupe, comme une maquette : une allée part
+// de l'entrée et dessert des bâtiments. Chaque bâtiment est un SECTEUR
+// (un type de site : site vitrine, e-commerce, application web…) et
+// ses boutiques sont les PROJETS de ce secteur, meublées selon le type
+// (rayons pour l'e-commerce, bureaux et écrans pour une application,
+// comptoir pour la réservation, présentoirs pour un site vitrine).
+// Le projet affiché porte le repère « Vous êtes ici ». Au survol (ou au
+// clavier), la boutique s'allume dans la maquette et dans la légende,
+// et sa fiche s'affiche. Un terrain reste libre : « Votre projet ici ? ».
+//
+// Tout est calculé ici, côté serveur, à partir des projets : la maquette
+// s'agrandit toute seule quand on en ajoute. Secteur = colonne Supabase
+// `site_type` (sinon `category`) ; pages de la fiche = `site_pages`.
+//
+// Le dessin : on place chaque objet dans un monde en 3D (x = le long
+// de l'allée, y = la profondeur, z = la hauteur), puis on le projette
+// en 2D (fonction P) et on dessine du fond vers l'avant.
+//
+// Sur petit écran, la maquette garde sa taille et se parcourt en
+// glissant. Sans JavaScript, ce sont de simples liens.
+// Interactions : src/scripts/project-map.js
+import type { Project } from "../lib/supabase";
+
+interface Props {
+  projects: Project[];
+  current: Project;
+}
+
+const { projects, current } = Astro.props;
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+const clean = (list: string[] | null | undefined) => (list ?? []).map((s) => s.trim()).filter(Boolean);
+
+// ---------- Couleurs ----------
+const PALETTE = ["#c97c56", "#6f87b8", "#7fa27a", "#d2a24c", "#9a7fb0", "#5f9e9a"];
+function mix(hex: string, other: string, amount: number) {
+  const a = hex.match(/\w\w/g)!.map((v) => parseInt(v, 16));
+  const b = other.match(/\w\w/g)!.map((v) => parseInt(v, 16));
+  return "#" + a.map((v, i) => Math.round(v + (b[i] - v) * amount).toString(16).padStart(2, "0")).join("");
+}
+const lighten = (hex: string, amount: number) => mix(hex, "#ffffff", amount);
+const darken = (hex: string, amount: number) => mix(hex, "#000000", amount);
+
+// ---------- Projets et secteurs ----------
+const shops = projects.map((project, index) => ({
+  slug: project.slug,
+  title: project.title,
+  number: pad2(index + 1),
+  sector: (project.site_type || project.category || "Autres projets").trim(),
+  year: project.project_year,
+  summary: project.summary,
+  pages: clean(project.site_pages),
+  here: project.id === current.id,
+  href: `/projets/${project.slug}`,
+}));
+
+type Furnish = "shelves" | "desks" | "counter" | "displays";
+const furnishOf = (name: string): Furnish => {
+  const n = name.toLowerCase();
+  if (n.includes("commerce") || n.includes("boutique")) return "shelves";
+  if (n.includes("app") || n.includes("logiciel") || n.includes("saas")) return "desks";
+  if (n.includes("réserv") || n.includes("reserv") || n.includes("location")) return "counter";
+  return "displays";
+};
+
+const sectorNames: string[] = [];
+for (const shop of shops) {
+  if (!sectorNames.some((name) => name.toLowerCase() === shop.sector.toLowerCase())) sectorNames.push(shop.sector);
+}
+const sectors = sectorNames.map((name, index) => ({
+  name,
+  color: PALETTE[index % PALETTE.length],
+  furnish: furnishOf(name),
+  shops: shops.filter((shop) => shop.sector.toLowerCase() === name.toLowerCase()),
+}));
+const colorOf = (shop: (typeof shops)[number]) =>
+  sectors.find((sector) => sector.shops.includes(shop))?.color ?? PALETTE[0];
+
+const currentIndex = Math.max(0, shops.findIndex((shop) => shop.here));
+const initial = shops.length > 1 ? shops[(currentIndex + 1) % shops.length] : shops[currentIndex];
+
+// ---------- Projection ----------
+// x part vers la droite en descendant doucement, y vers le bas à gauche
+const AX = 0.96, AY = 0.2, BX = -0.55, BY = 0.42;
+const P = (x: number, y: number, z = 0): [number, number] => [x * AX + y * BX, x * AY + y * BY - z];
+const pts = (list: [number, number, number][]) =>
+  list.map(([x, y, z]) => P(x, y, z).map((v) => v.toFixed(1)).join(",")).join(" ");
+
+// Une boîte = 3 faces visibles (dessus, face avant +y, face droite +x)
+type Poly = { points: string; fill: string; cls?: string };
+function box(x: number, y: number, z: number, w: number, d: number, h: number, color: string, cls?: string): Poly[] {
+  return [
+    { points: pts([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]]), fill: darken(color, 0.22), cls },
+    { points: pts([[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]]), fill: darken(color, 0.1), cls },
+    { points: pts([[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]]), fill: color, cls },
+  ];
+}
+function plate(x: number, y: number, w: number, d: number, z: number, color: string, cls?: string): Poly {
+  return { points: pts([[x, y, z], [x + w, y, z], [x + w, y + d, z], [x, y + d, z]]), fill: color, cls };
+}
+
+// ---------- Implantation (unités du monde) ----------
+const ENTRY = 150; // entrée, à gauche
+const SHOP_W = 200; // largeur d'une boutique (le long de l'allée)
+const DEPTH = 150; // profondeur d'un bâtiment
+const WALL = 6; // épaisseur des murs
+const H = 50; // hauteur des murs
+const GAP_ROW = 18; // trottoir entre un bâtiment et l'allée
+const WALK = 70; // largeur de l'allée
+const SPACING = 44; // espace entre deux bâtiments du même côté
+const STAGGER = 0.5; // le bâtiment suivant commence après la moitié du précédent
+const VACANT_W = 210;
+
+const backY = 0;
+const walkY = DEPTH + GAP_ROW;
+const frontY = walkY + WALK + GAP_ROW;
+const worldD = frontY + DEPTH;
+
+type Side = "back" | "front";
+const cursor: Record<Side, number> = { back: ENTRY, front: ENTRY };
+let last = { x: ENTRY, w: 0 };
+function place(width: number) {
+  const side: Side = cursor.back <= cursor.front ? "back" : "front";
+  const x = Math.max(cursor[side], last.x + last.w * STAGGER);
+  cursor[side] = x + width + SPACING;
+  last = { x, w: width };
+  return { side, x, y: side === "back" ? backY : frontY };
+}
+
+const buildings = sectors.map((sector) => {
+  const w = sector.shops.length * SHOP_W;
+  const { side, x, y } = place(w);
+  return { sector, side, x, y, w, d: DEPTH };
+});
+const vacantPlace = place(VACANT_W);
+const vacant = { x: vacantPlace.x, y: vacantPlace.y, w: VACANT_W, d: DEPTH, side: vacantPlace.side };
+const worldW = Math.max(cursor.back, cursor.front) - SPACING + 60;
+
+// Trous de chaque côté : parking (le premier assez grand devant) et jardins
+type Lot = { x: number; y: number; w: number; d: number; kind: "parking" | "garden" };
+const lots: Lot[] = [];
+for (const side of ["back", "front"] as Side[]) {
+  const y = side === "back" ? backY : frontY;
+  const blocks = [
+    ...buildings.filter((b) => b.side === side).map((b) => ({ x: b.x, w: b.w })),
+    ...(vacant.side === side ? [{ x: vacant.x, w: vacant.w }] : []),
+  ].sort((a, b) => a.x - b.x);
+  let from = side === "back" ? ENTRY : 20;
+  const holes: { x: number; w: number }[] = [];
+  for (const block of blocks) {
+    holes.push({ x: from, w: block.x - from - 12 });
+    from = block.x + block.w + 12;
+  }
+  holes.push({ x: from, w: worldW - 20 - from });
+  for (const hole of holes) {
+    if (hole.w < 70) continue;
+    const kind = side === "front" && hole.w >= 200 && !lots.some((l) => l.kind === "parking") ? "parking" : "garden";
+    lots.push({ x: hole.x, y: y + 10, w: hole.w, d: DEPTH - 20, kind });
+  }
+}
+
+// ---------- Dessin : couches, du fond vers l'avant ----------
+const GROUND = "#efe9e2";
+const groundLayer: Poly[] = [
+  // dalle du centre (avec son épaisseur)
+  ...box(-20, -24, -22, worldW + 40, worldD + 48, 22, GROUND),
+  plate(0, walkY, worldW, WALK, 0.5, "#ffffff"),
+];
+// passages piétons entre l'allée et chaque bâtiment
+const crossings = [...buildings, vacant].flatMap((b) => {
+  const cx = b.x + b.w / 2 - 22;
+  return b.side === "back"
+    ? [plate(cx, DEPTH - 2, 44, GAP_ROW + 4, 0.6, "#ffffff")]
+    : [plate(cx, walkY + WALK - 2, 44, GAP_ROW + 4, 0.6, "#ffffff")];
+});
+// marquage au sol de l'allée
+const walkMarks: Poly[] = [];
+for (let x = 40; x < worldW - 40; x += 48) {
+  walkMarks.push(plate(x, walkY + WALK / 2 - 1.5, 22, 3, 0.8, "#e6ddd2"));
+}
+
+type Tree = { x: number; y: number; r: number };
+const lotLayer: { polys: Poly[]; trees: Tree[]; side: Side }[] = lots.map((lot) => {
+  const side: Side = lot.y < walkY ? "back" : "front";
+  if (lot.kind === "parking") {
+    const polys: Poly[] = [plate(lot.x, lot.y, lot.w, lot.d, 0.6, "#5d5b63")];
+    const slot = 56;
+    const count = Math.floor((lot.w - 20) / slot);
+    const carColors = ["#d9534f", "#4a78c2", "#2b2b30", "#e8e6e1", "#d9534f", "#4a78c2"];
+    for (let i = 0; i <= count; i++) {
+      polys.push(plate(lot.x + 10 + i * slot, lot.y + 14, 2.5, lot.d - 28, 0.8, "#f2f0ea"));
+    }
+    for (let i = 0; i < count; i++) {
+      if (i % 3 === 1) continue; // places libres
+      const cx = lot.x + 10 + i * slot + 10;
+      const color = carColors[i % carColors.length];
+      polys.push(...box(cx, lot.y + 34, 1, 36, 64, 12, color));
+      polys.push(...box(cx + 4, lot.y + 50, 13, 28, 30, 9, lighten(color, 0.35)));
+    }
+    return { polys, trees: [], side };
+  }
+  const polys: Poly[] = [plate(lot.x, lot.y, lot.w, lot.d, 0.6, "#d9e3cf")];
+  const trees: Tree[] = [];
+  const count = Math.max(1, Math.floor(lot.w / 60));
+  for (let i = 0; i < count; i++) {
+    trees.push({ x: lot.x + (lot.w / count) * (i + 0.5), y: lot.y + lot.d * (i % 2 ? 0.3 : 0.7), r: 15 + ((i * 5) % 7) });
+  }
+  return { polys, trees, side };
+});
+
+// Mobilier d'une boutique, selon le type de site
+function furnish(kind: Furnish, x: number, y: number, w: number, d: number, color: string, open: "front" | "back"): Poly[] {
+  const out: Poly[] = [];
+  const wood = "#cfa77a";
+  const white = "#fbfaf7";
+  const inner = { x: x + WALL + 14, y: y + WALL + 14, w: w - 2 * WALL - 28, d: d - 2 * WALL - 28 };
+  if (kind === "shelves") {
+    for (let i = 0; i < 3; i++) {
+      const sy = inner.y + 8 + i * (inner.d / 3);
+      out.push(...box(inner.x + 10, sy, 0, inner.w * 0.62, 10, 20, white));
+      out.push(...box(inner.x + 10, sy, 20, inner.w * 0.62, 10, 3, lighten(color, 0.2)));
+    }
+    out.push(...box(inner.x + inner.w - 34, open === "front" ? inner.y + inner.d - 24 : inner.y + 4, 0, 34, 18, 15, wood));
+  } else if (kind === "desks") {
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 2; c++) {
+        const dx = inner.x + 8 + c * (inner.w / 2);
+        const dy = inner.y + 12 + r * (inner.d / 2);
+        out.push(...box(dx, dy, 0, 52, 26, 13, wood));
+        out.push(...box(dx + 12, dy + 3, 13, 28, 3, 17, "#2b2b30"));
+        out.push(...box(dx + 18, dy + 34, 0, 14, 12, 9, lighten(color, 0.1)));
+      }
+    }
+  } else if (kind === "counter") {
+    const cy = open === "front" ? inner.y + inner.d * 0.55 : inner.y + inner.d * 0.2;
+    out.push(...box(inner.x + 10, cy, 0, inner.w * 0.55, 16, 16, white));
+    out.push(...box(inner.x + 10, cy, 16, inner.w * 0.55, 16, 2, lighten(color, 0.1)));
+    for (let i = 0; i < 3; i++) {
+      out.push(...box(inner.x + inner.w - 30, inner.y + 10 + i * 26, 0, 18, 16, 9, color));
+    }
+    out.push(...box(inner.x + 20, cy - 26, 0, 20, 14, 9, lighten(color, 0.3)));
+  } else {
+    const heights = [12, 22, 16];
+    heights.forEach((h, i) => {
+      const px = inner.x + 10 + i * (inner.w / 3);
+      out.push(...box(px, inner.y + inner.d * 0.4, 0, 30, 30, h, white));
+      out.push(...box(px + 9, inner.y + inner.d * 0.4 + 9, h, 12, 12, 8, lighten(color, i * 0.2)));
+    });
+    out.push(...box(inner.x + 14, inner.y + inner.d - 18, 0, inner.w * 0.5, 12, 8, wood));
+  }
+  return out;
+}
+
+// Bâtiments : sol, murs du fond et de gauche (pleins), cloisons,
+// mobilier, vitrine côté allée. Le mur côté visiteur est coupé.
+type ShopDraw = { shop: (typeof shops)[number]; floor: Poly; furniture: Poly[]; color: string };
+type BuildingDraw = { side: Side; under: Poly[]; shops: ShopDraw[]; over: Poly[] };
+const buildingLayers: BuildingDraw[] = buildings.map((b) => {
+  const color = b.sector.color;
+  const wallColor = lighten(color, 0.15);
+  const under: Poly[] = [];
+  const over: Poly[] = [];
+  under.push(...box(b.x, b.y, 0, b.w, b.d, 3, "#d8d0c6"));
+  // mur du fond et mur de gauche
+  if (b.side === "back") {
+    under.push(...box(b.x, b.y, 3, b.w, WALL, H, wallColor));
+  } else {
+    // côté allée : grande vitrine (verre) avec cadre
+    under.push(...box(b.x, b.y, 3, b.w, WALL, 6, wallColor));
+    under.push({ points: pts([[b.x, b.y + WALL, 9], [b.x + b.w, b.y + WALL, 9], [b.x + b.w, b.y + WALL, H], [b.x, b.y + WALL, H]]), fill: "#bcd8e8", cls: "pmap-glass" });
+    under.push(...box(b.x, b.y, H, b.w, WALL, 4, wallColor));
+  }
+  under.push(...box(b.x, b.y, 3, WALL, b.d, H, darken(wallColor, 0.05)));
+
+  const shopsDraw: ShopDraw[] = b.sector.shops.map((shop, i) => {
+    const sx = b.x + i * SHOP_W;
+    const tint = lighten(color, i % 2 ? 0.72 : 0.8);
+    return {
+      shop,
+      color,
+      floor: plate(sx + (i === 0 ? WALL : 0), b.y + WALL, SHOP_W - (i === 0 ? WALL : 0), b.d - WALL, 3.2, tint, "pmap-shop-floor"),
+      furniture: furnish(b.sector.furnish, sx, b.y, SHOP_W, b.d, color, b.side === "back" ? "front" : "back"),
+    };
+  });
+
+  // cloisons entre boutiques (le mobilier de chaque boutique est dessiné
+  // avant la cloison de droite)
+  const partitions = b.sector.shops.slice(1).map((_, i) => box(b.x + (i + 1) * SHOP_W - WALL / 2, b.y + WALL, 3, WALL, b.d - WALL - 30, H - 14, wallColor));
+  // côté visiteur : muret coupé bas
+  if (b.side === "back") {
+    over.push(...box(b.x + WALL, b.y + b.d - WALL, 3, b.w / 2 - 30, WALL, 10, wallColor));
+    over.push(...box(b.x + b.w / 2 + 30, b.y + b.d - WALL, 3, b.w / 2 - 30, WALL, 10, wallColor));
+  }
+  over.push(...box(b.x + b.w - WALL, b.y + WALL, 3, WALL, b.d - WALL, 10, darken(wallColor, 0.05)));
+  return { side: b.side, under, shops: shopsDraw, over: [...partitions.flat(), ...over] };
+});
+
+// Terrain libre : dalle hachurée et panneau
+const vacantPolys: Poly[] = [plate(vacant.x, vacant.y + 6, vacant.w, vacant.d - 12, 0.6, "#e4ddd3", "pmap-vacant-plate")];
+const vacantSign = P(vacant.x + vacant.w / 2, vacant.y + vacant.d / 2, 34);
+const vacantPost = [P(vacant.x + vacant.w / 2, vacant.y + vacant.d / 2, 0), P(vacant.x + vacant.w / 2, vacant.y + vacant.d / 2, 26)];
+
+// Entrée : arche au début de l'allée
+const archPolys: Poly[] = [
+  ...box(14, walkY - 4, 0, 8, 8, 52, "#2b2b30"),
+  ...box(14, walkY + WALK - 4, 0, 8, 8, 52, "#2b2b30"),
+  ...box(14, walkY - 4, 52, 8, WALK + 8, 8, "#2b2b30"),
+];
+const archLabel = P(18, walkY + WALK / 2, 66);
+
+// Enseignes (toujours lisibles, dessinées par-dessus)
+const shopSigns = buildings.flatMap((b) =>
+  b.sector.shops.map((shop, i) => {
+    const [x, y] = P(b.x + i * SHOP_W + SHOP_W / 2, b.y + b.d / 2, H + 26);
+    return { shop, x, y, w: shop.title.length * 8.6 + 52, color: b.sector.color };
+  })
+);
+const sectorSigns = buildings.map((b) => {
+  const [x, y] = b.side === "back" ? P(b.x + 10, b.y + 2, H + 14) : P(b.x + 10, b.y + b.d - 10, 8);
+  return { name: b.sector.name, x, y, w: b.sector.name.length * 7.4 + 26, color: b.sector.color, side: b.side };
+});
+
+// Vous êtes ici : épingle dans l'allée, devant la boutique du projet
+const hereBuilding = buildings.find((b) => b.sector.shops.some((s) => s.here));
+let herePin: { x: number; y: number; baseX: number; baseY: number } | null = null;
+if (hereBuilding) {
+  const i = hereBuilding.sector.shops.findIndex((s) => s.here);
+  const wx = hereBuilding.x + i * SHOP_W + SHOP_W / 2;
+  const wy = hereBuilding.side === "back" ? walkY + 16 : walkY + WALK - 16;
+  const [baseX, baseY] = P(wx, wy, 0);
+  const [x, y] = P(wx, wy, 46);
+  herePin = { x, y, baseX, baseY };
+}
+
+// Rose des vents et cartouche dans les coins vides
+const [northX, northY] = P(worldW - 40, worldD + 70, 0);
+
+// Cadre du dessin
+const allPoints: [number, number][] = [
+  P(-20, -24, 0), P(worldW + 20, -24, 0), P(-20, worldD + 24, -22), P(worldW + 20, worldD + 24, -22),
+  P(18, walkY, 80),
+  ...shopSigns.map((sign) => [sign.x, sign.y - 24] as [number, number]),
+  ...sectorSigns.map((sign) => [sign.x, sign.y - 16] as [number, number]),
+];
+const minX = Math.min(...allPoints.map((p) => p[0])) - 20;
+const maxX = Math.max(...allPoints.map((p) => p[0])) + 20;
+const minY = Math.min(...allPoints.map((p) => p[1])) - 24;
+const maxY = Math.max(...allPoints.map((p) => p[1])) + 20;
+const viewW = maxX - minX;
+const viewH = maxY - minY;
+
+const pageCount = (n: number) => `${n} page${n > 1 ? "s" : ""}`;
+const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sector, shop.year].filter(Boolean).join(" · ");
+---
+
+{shops.length > 1 && (
+  <section class="pmap" data-pmap data-initial={initial.slug} data-header-theme="dark" aria-labelledby="pmap-title">
+    <div class="pmap-head">
+      <span class="pmap-kicker">Plan des projets</span>
+      <h2 class="pmap-title" id="pmap-title">Où aller ensuite ?</h2>
+    </div>
+
+    <!-- ============ La maquette ============ -->
+    <div class="pmap-board">
+      <div class="pmap-scroll" data-pmap-scroll>
+        <svg
+          class="pmap-svg"
+          viewBox={`${minX.toFixed(0)} ${minY.toFixed(0)} ${viewW.toFixed(0)} ${viewH.toFixed(0)}`}
+          style={`--plan-w:${viewW.toFixed(0)}`}
+          role="group"
+          aria-label="Plan des projets Zanith"
+        >
+          <!-- Sol, allée, passages -->
+          {groundLayer.map((p) => <polygon points={p.points} fill={p.fill} />)}
+          {walkMarks.map((p) => <polygon points={p.points} fill={p.fill} />)}
+          {crossings.map((p) => <polygon points={p.points} fill={p.fill} />)}
+
+          <!-- Côté du fond : jardins, parkings, bâtiments -->
+          {lotLayer.filter((l) => l.side === "back").map((lot) => (
+            <g aria-hidden="true">
+              {lot.polys.map((p) => <polygon points={p.points} fill={p.fill} />)}
+              {lot.trees.map((t) => {
+                const [bx, by] = P(t.x, t.y, 0);
+                const [tx, ty] = P(t.x, t.y, 22);
+                return (
+                  <g class="pmap-tree">
+                    <ellipse cx={bx} cy={by} rx={t.r * 0.9} ry={t.r * 0.4} class="pmap-tree-shadow" />
+                    <line x1={bx} y1={by} x2={tx} y2={ty} class="pmap-tree-trunk" />
+                    <circle cx={tx} cy={ty - t.r * 0.6} r={t.r} class="pmap-tree-crown" />
+                  </g>
+                );
+              })}
+            </g>
+          ))}
+
+          {buildingLayers.filter((b) => b.side === "back").map((b) => (
+            <g class="pmap-building">
+              {b.under.map((p) => <polygon points={p.points} fill={p.fill} class={p.cls} />)}
+              {b.shops.map((s) =>
+                s.shop.here ? (
+                  <g class="pmap-shop is-here" data-pmap-store={s.shop.slug}>
+                    <polygon points={s.floor.points} fill={s.floor.fill} class="pmap-shop-floor" style={`--hover:${lighten(s.color, 0.45)}`} />
+                    {s.furniture.map((p) => <polygon points={p.points} fill={p.fill} />)}
+                  </g>
+                ) : (
+                  <a class="pmap-shop" href={s.shop.href} data-pmap-store={s.shop.slug} data-pmap-link aria-label={`${s.shop.number} ${s.shop.title}, secteur ${s.shop.sector}`}>
+                    <polygon points={s.floor.points} fill={s.floor.fill} class="pmap-shop-floor" style={`--hover:${lighten(s.color, 0.45)}`} />
+                    <g class="pmap-furniture">{s.furniture.map((p) => <polygon points={p.points} fill={p.fill} />)}</g>
+                  </a>
+                )
+              )}
+              {b.over.map((p) => <polygon points={p.points} fill={p.fill} />)}
+            </g>
+          ))}
+
+          <!-- Entrée -->
+          <g aria-hidden="true">
+            {archPolys.map((p) => <polygon points={p.points} fill={p.fill} />)}
+          </g>
+
+          <!-- Côté visiteur : jardins, parking, bâtiments, terrain libre -->
+          {lotLayer.filter((l) => l.side === "front").map((lot) => (
+            <g aria-hidden="true">
+              {lot.polys.map((p) => <polygon points={p.points} fill={p.fill} />)}
+              {lot.trees.map((t) => {
+                const [bx, by] = P(t.x, t.y, 0);
+                const [tx, ty] = P(t.x, t.y, 22);
+                return (
+                  <g class="pmap-tree">
+                    <ellipse cx={bx} cy={by} rx={t.r * 0.9} ry={t.r * 0.4} class="pmap-tree-shadow" />
+                    <line x1={bx} y1={by} x2={tx} y2={ty} class="pmap-tree-trunk" />
+                    <circle cx={tx} cy={ty - t.r * 0.6} r={t.r} class="pmap-tree-crown" />
+                  </g>
+                );
+              })}
+            </g>
+          ))}
+
+          {buildingLayers.filter((b) => b.side === "front").map((b) => (
+            <g class="pmap-building">
+              {b.under.map((p) => <polygon points={p.points} fill={p.fill} class={p.cls} />)}
+              {b.shops.map((s) =>
+                s.shop.here ? (
+                  <g class="pmap-shop is-here" data-pmap-store={s.shop.slug}>
+                    <polygon points={s.floor.points} fill={s.floor.fill} class="pmap-shop-floor" style={`--hover:${lighten(s.color, 0.45)}`} />
+                    {s.furniture.map((p) => <polygon points={p.points} fill={p.fill} />)}
+                  </g>
+                ) : (
+                  <a class="pmap-shop" href={s.shop.href} data-pmap-store={s.shop.slug} data-pmap-link aria-label={`${s.shop.number} ${s.shop.title}, secteur ${s.shop.sector}`}>
+                    <polygon points={s.floor.points} fill={s.floor.fill} class="pmap-shop-floor" style={`--hover:${lighten(s.color, 0.45)}`} />
+                    <g class="pmap-furniture">{s.furniture.map((p) => <polygon points={p.points} fill={p.fill} />)}</g>
+                  </a>
+                )
+              )}
+              {b.over.map((p) => <polygon points={p.points} fill={p.fill} />)}
+            </g>
+          ))}
+
+          <!-- Terrain libre → contact -->
+          <a class="pmap-vacant" href="/contact" aria-label="Terrain disponible : votre projet ici ? Nous contacter">
+            {vacantPolys.map((p) => <polygon points={p.points} fill={p.fill} class={p.cls} />)}
+            <line class="pmap-vacant-post" x1={vacantPost[0][0]} y1={vacantPost[0][1]} x2={vacantPost[1][0]} y2={vacantPost[1][1]} />
+            <g transform={`translate(${vacantSign[0].toFixed(1)}, ${vacantSign[1].toFixed(1)})`}>
+              <rect class="pmap-vacant-sign" x="-82" y="-34" width="164" height="44" rx="6" />
+              <text class="pmap-vacant-title" y="-20" text-anchor="middle" dominant-baseline="central">Terrain disponible</text>
+              <text class="pmap-vacant-cta" y="-2" text-anchor="middle" dominant-baseline="central">Votre projet ici ? →</text>
+            </g>
+          </a>
+
+          <!-- Enseignes des secteurs -->
+          {sectorSigns.map((sign) => (
+            <g aria-hidden="true" transform={`translate(${sign.x.toFixed(1)}, ${sign.y.toFixed(1)})`}>
+              <rect class="pmap-sector-sign" x="0" y="-11" width={sign.w} height="22" rx="4" fill={sign.color} />
+              <text class="pmap-sector-text" x="13" y="0" dominant-baseline="central">{sign.name}</text>
+            </g>
+          ))}
+
+          <!-- Enseignes des boutiques -->
+          {shopSigns.map((sign) => {
+            const inner = (
+              <g class="pmap-tag-inner">
+                <line class="pmap-tag-line" x1="0" y1="14" x2="0" y2="30" />
+                <rect class="pmap-tag" x={-sign.w / 2} y="-14" width={sign.w} height="28" rx="14" />
+                <circle cx={-sign.w / 2 + 15} cy="0" r="10" fill={sign.color} />
+                <text class="pmap-tag-num" x={-sign.w / 2 + 15} y="0" text-anchor="middle" dominant-baseline="central">{sign.shop.number}</text>
+                <text class="pmap-tag-name" x={-sign.w / 2 + 31} y="0" dominant-baseline="central">{sign.shop.title}</text>
+              </g>
+            );
+            return sign.shop.here ? (
+              <g class="pmap-shop-sign is-here" data-pmap-store={sign.shop.slug} transform={`translate(${sign.x.toFixed(1)}, ${sign.y.toFixed(1)})`} aria-hidden="true">
+                {inner}
+              </g>
+            ) : (
+              <a class="pmap-shop-sign" href={sign.shop.href} data-pmap-store={sign.shop.slug} data-pmap-link transform={`translate(${sign.x.toFixed(1)}, ${sign.y.toFixed(1)})`} tabindex="-1" aria-hidden="true">
+                {inner}
+              </a>
+            );
+          })}
+
+          <!-- Entrée : panneau -->
+          <g aria-hidden="true" transform={`translate(${archLabel[0].toFixed(1)}, ${archLabel[1].toFixed(1)})`}>
+            <rect class="pmap-entry-sign" x="-34" y="-11" width="68" height="22" rx="4" />
+            <text class="pmap-entry-text" text-anchor="middle" dominant-baseline="central">Entrée</text>
+          </g>
+
+          <!-- Cartouche et nord -->
+          <g class="pmap-cartouche" aria-hidden="true" transform={`translate(${(minX + 24).toFixed(1)}, ${(minY + 30).toFixed(1)})`}>
+            <text class="pmap-cartouche-brand" y="0">ZANITH</text>
+            <text class="pmap-cartouche-sub" y="22">Plan des projets · niveau 0</text>
+          </g>
+          <g class="pmap-north" aria-hidden="true" transform={`translate(${Math.min(northX, maxX - 40).toFixed(1)}, ${Math.min(northY, maxY - 40).toFixed(1)})`}>
+            <circle r="22" />
+            <path d="M0,-15 L6,4 L0,0 L-6,4 Z" />
+            <text y="13" text-anchor="middle" dominant-baseline="central">N</text>
+          </g>
+
+          <!-- Vous êtes ici -->
+          {herePin && (
+            <g class="pmap-here" aria-hidden="true" data-pmap-here>
+              <ellipse class="pmap-here-pulse" cx={herePin.baseX} cy={herePin.baseY} rx="16" ry="7" />
+              <line class="pmap-here-stem" x1={herePin.baseX} y1={herePin.baseY} x2={herePin.x} y2={herePin.y} />
+              <circle class="pmap-here-dot" cx={herePin.x} cy={herePin.y} r="9" />
+              <g transform={`translate(${(herePin.x + 16).toFixed(1)}, ${herePin.y.toFixed(1)})`}>
+                <rect class="pmap-here-tag" x="0" y="-13" width="116" height="26" rx="13" />
+                <text class="pmap-here-text" x="58" text-anchor="middle" dominant-baseline="central">Vous êtes ici</text>
+              </g>
+            </g>
+          )}
+        </svg>
+      </div>
+      <p class="pmap-swipe" aria-hidden="true">↔ Faites glisser la maquette</p>
+    </div>
+
+    <!-- ============ Légende + fiche ============ -->
+    <div class="pmap-directory">
+      <div class="pmap-legend">
+        {sectors.map((sector) => (
+          <div class="pmap-sector" style={`--sector:${sector.color}`}>
+            <p class="pmap-sector-name"><span class="pmap-swatch"></span>{sector.name}</p>
+            <ul>
+              {sector.shops.map((shop) => (
+                <li>
+                  {shop.here ? (
+                    <span
+                      class="pmap-item is-here"
+                      tabindex="0"
+                      data-pmap-store={shop.slug}
+                      data-title={shop.title}
+                      data-meta={metaOf(shop)}
+                      data-summary={shop.summary ?? ""}
+                      data-pages={shop.pages.join(" · ")}
+                      data-href={shop.href}
+                      data-here="true"
+                    >
+                      <span class="pmap-item-num">{shop.number}</span>
+                      <span class="pmap-item-name">{shop.title}</span>
+                      <span class="pmap-item-here">Vous êtes ici</span>
+                    </span>
+                  ) : (
+                    <a
+                      class="pmap-item"
+                      href={shop.href}
+                      data-pmap-store={shop.slug}
+                      data-pmap-link
+                      data-title={shop.title}
+                      data-meta={metaOf(shop)}
+                      data-summary={shop.summary ?? ""}
+                      data-pages={shop.pages.join(" · ")}
+                      data-href={shop.href}
+                    >
+                      <span class="pmap-item-num">{shop.number}</span>
+                      <span class="pmap-item-name">{shop.title}</span>
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+
+      <!-- Fiche du projet survolé (au départ : le projet suivant) -->
+      <div class="pmap-card" aria-live="polite">
+        <p class="pmap-card-meta" data-pmap-card-meta>{metaOf(initial)}</p>
+        <p class="pmap-card-title" data-pmap-card-title>{initial.title}</p>
+        <p class="pmap-card-summary" data-pmap-card-summary hidden={!initial.summary}>{initial.summary}</p>
+        <p class="pmap-card-pages" data-pmap-card-pages-wrap hidden={initial.pages.length === 0}>
+          <span>Pages</span>
+          <span data-pmap-card-pages>{initial.pages.join(" · ")}</span>
+        </p>
+        <a
+          class:list={["pmap-card-link", { "is-disabled": initial.here }]}
+          href={initial.href}
+          data-pmap-card-link
+          data-pmap-link
+          aria-disabled={initial.here ? "true" : undefined}
+        >
+          <span data-pmap-card-link-label>{initial.here ? "Vous êtes ici" : `Visiter ${initial.title}`}</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    </div>
+  </section>
+)}
+
+<script>
+  import { initProjectMap } from "../scripts/project-map";
+  initProjectMap();
+</script>
+
+<style>
+  .pmap {
+    --ink: #1d1c22;
+    position: relative;
+    padding: clamp(4.5rem, 9vw, 7rem) var(--container-padding) clamp(3.5rem, 7vw, 5.5rem);
+    background: var(--color-night);
+    color: var(--color-cream);
+  }
+  .pmap-head,
+  .pmap-board,
+  .pmap-directory {
+    max-width: 1240px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* ---------- En-tête ---------- */
+  .pmap-head {
+    margin-bottom: clamp(2rem, 4vw, 3rem);
+  }
+  .pmap-kicker {
+    display: block;
+    margin-bottom: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+  }
+  .pmap-title {
+    margin: 0;
+    font-weight: 800;
+    font-size: clamp(2.2rem, 6vw, 4.5rem);
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+  }
+
+  /* ---------- Maquette ---------- */
+  .pmap-scroll {
+    border-radius: 18px;
+    background: #f6f2ed;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 40px 80px -40px rgba(0, 0, 0, 0.8);
+  }
+  .pmap-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    font-family: var(--font-display);
+  }
+  .pmap-swipe {
+    display: none;
+  }
+  .pmap-glass {
+    opacity: 0.45;
+  }
+
+  .pmap-tree-shadow {
+    fill: rgba(60, 70, 50, 0.18);
+  }
+  .pmap-tree-trunk {
+    stroke: #8a6a4c;
+    stroke-width: 4;
+  }
+  .pmap-tree-crown {
+    fill: #9dbb86;
+    stroke: #86a872;
+    stroke-width: 1.5;
+  }
+
+  /* Boutiques = projets */
+  .pmap-shop-floor {
+    transition: fill 0.35s var(--ease-default);
+  }
+  .pmap-furniture {
+    transition: transform 0.35s var(--ease-default);
+  }
+  a.pmap-shop {
+    cursor: pointer;
+    outline: none;
+  }
+  .pmap-shop.is-active .pmap-shop-floor {
+    fill: var(--hover);
+  }
+  .pmap-shop.is-active .pmap-furniture {
+    transform: translateY(-5px);
+  }
+  a.pmap-shop:focus-visible .pmap-shop-floor {
+    stroke: var(--ink);
+    stroke-width: 2.5;
+  }
+
+  /* Enseignes */
+  .pmap-sector-text {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    fill: #ffffff;
+  }
+  .pmap-shop-sign {
+    cursor: pointer;
+  }
+  .pmap-tag-inner {
+    transition: transform 0.35s var(--ease-default);
+  }
+  .pmap-tag {
+    fill: #ffffff;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    transition: fill 0.35s var(--ease-default);
+  }
+  .pmap-tag-line {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  .pmap-tag-num {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    fill: #ffffff;
+  }
+  .pmap-tag-name {
+    font-weight: 700;
+    font-size: 15px;
+    fill: var(--ink);
+  }
+  .pmap-shop-sign.is-active .pmap-tag-inner {
+    transform: translateY(-6px);
+  }
+  .pmap-shop-sign.is-active .pmap-tag {
+    fill: var(--ink);
+  }
+  .pmap-shop-sign.is-active .pmap-tag-name {
+    fill: #ffffff;
+  }
+
+  .pmap-entry-sign {
+    fill: var(--ink);
+  }
+  .pmap-entry-text {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    fill: #ffffff;
+  }
+  .pmap-cartouche-brand {
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: 0.06em;
+    fill: var(--ink);
+  }
+  .pmap-cartouche-sub {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    fill: #6d6670;
+  }
+  .pmap-north circle {
+    fill: none;
+    stroke: #b9b0a6;
+    stroke-width: 1.2;
+  }
+  .pmap-north path {
+    fill: var(--ink);
+  }
+  .pmap-north text {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    fill: var(--ink);
+  }
+
+  /* Terrain libre */
+  .pmap-vacant {
+    cursor: pointer;
+    outline: none;
+  }
+  .pmap-vacant-plate {
+    stroke: #a79d93;
+    stroke-width: 1.5;
+    stroke-dasharray: 7 6;
+    transition: stroke 0.35s var(--ease-default);
+  }
+  .pmap-vacant-post {
+    stroke: var(--ink);
+    stroke-width: 3;
+  }
+  .pmap-vacant-sign {
+    fill: #ffffff;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    transition: fill 0.35s var(--ease-default);
+  }
+  .pmap-vacant-title {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    fill: #6d6670;
+  }
+  .pmap-vacant-cta {
+    font-weight: 700;
+    font-size: 14px;
+    fill: var(--ink);
+  }
+  .pmap-vacant:hover .pmap-vacant-plate,
+  .pmap-vacant:focus-visible .pmap-vacant-plate {
+    stroke: var(--color-orange);
+  }
+  .pmap-vacant:hover .pmap-vacant-sign,
+  .pmap-vacant:focus-visible .pmap-vacant-sign {
+    fill: #fbe9df;
+  }
+
+  /* Vous êtes ici */
+  .pmap-here-stem {
+    stroke: var(--color-orange);
+    stroke-width: 3;
+  }
+  .pmap-here-dot {
+    fill: var(--color-orange);
+    stroke: #ffffff;
+    stroke-width: 3;
+  }
+  .pmap-here-pulse {
+    fill: var(--color-orange);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pmap-pulse 2s var(--ease-default) infinite;
+  }
+  .pmap-here-tag {
+    fill: var(--color-orange);
+  }
+  .pmap-here-text {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    fill: #ffffff;
+  }
+  @keyframes pmap-pulse {
+    0% { transform: scale(0.6); opacity: 0.6; }
+    100% { transform: scale(2.2); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pmap-here-pulse { animation: none; opacity: 0.25; }
+    .pmap-furniture,
+    .pmap-tag-inner { transition: none; }
+  }
+
+  /* ---------- Légende + fiche ---------- */
+  .pmap-directory {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+    margin-top: clamp(2rem, 4vw, 3rem);
+  }
+  .pmap-legend {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: 1.75rem 2rem;
+    align-content: start;
+  }
+  .pmap-sector-name {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0 0 0.5rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-cream) 18%, transparent);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+  .pmap-swatch {
+    flex: none;
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 3px;
+    background: var(--sector);
+  }
+  .pmap-sector ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pmap-item {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 0.45rem 0;
+    color: inherit;
+    text-decoration: none;
+    outline: none;
+    transition: color 0.3s var(--ease-default);
+  }
+  .pmap-item-num {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    opacity: 0.55;
+  }
+  .pmap-item-name {
+    font-weight: 600;
+    font-size: 1.05rem;
+  }
+  .pmap-item-here {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--color-orange);
+  }
+  .pmap-item.is-active .pmap-item-name {
+    color: var(--sector);
+  }
+  .pmap-item:focus-visible {
+    outline: 2px solid var(--color-cream);
+    outline-offset: 2px;
+  }
+
+  .pmap-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-left: clamp(0rem, 3vw, 2.5rem);
+    border-left: 1px solid color-mix(in srgb, var(--color-cream) 18%, transparent);
+  }
+  .pmap-card-meta {
+    margin: 0 0 0.9rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+  }
+  .pmap-card-title {
+    margin: 0 0 0.6rem;
+    font-weight: 800;
+    font-size: clamp(1.6rem, 3vw, 2.3rem);
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  .pmap-card-summary {
+    margin: 0 0 1rem;
+    line-height: 1.6;
+    opacity: 0.8;
+  }
+  .pmap-card-pages {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin: 0 0 1.5rem;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    opacity: 0.75;
+  }
+  .pmap-card-pages span:first-child {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    opacity: 0.7;
+  }
+  .pmap-card-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1.5rem;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.3s var(--ease-default), border-color 0.3s var(--ease-default), color 0.3s var(--ease-default);
+  }
+  .pmap-card-link:hover,
+  .pmap-card-link:focus-visible {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--color-night);
+  }
+  .pmap-card-link.is-disabled {
+    pointer-events: none;
+    opacity: 0.45;
+  }
+
+  /* ---------- Petit écran : la maquette se parcourt en glissant ---------- */
+  @media (max-width: 900px) {
+    .pmap-scroll {
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: thin;
+    }
+    .pmap-svg {
+      width: calc(var(--plan-w) * 0.7px);
+      max-width: none;
+    }
+    .pmap-swipe {
+      display: block;
+      margin: 0.75rem 0 0;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      opacity: 0.6;
+    }
+    .pmap-directory {
+      grid-template-columns: 1fr;
+    }
+    .pmap-card {
+      padding-left: 0;
+      padding-top: 1.5rem;
+      border-left: 0;
+      border-top: 1px solid color-mix(in srgb, var(--color-cream) 18%, transparent);
+    }
+  }
+</style>

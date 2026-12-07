@@ -11,7 +11,7 @@ import KararraExtras from "../../components/projects/KararraExtras.astro";
 import ItechnixExtras from "../../components/projects/ItechnixExtras.astro";
 import FlexyRentExtras from "../../components/projects/FlexyRentExtras.astro";
 import DayfleurExtras from "../../components/projects/DayfleurExtras.astro";
-import ProjectAscent from "../../components/ProjectAscent.astro";
+import ProjectMap from "../../components/ProjectMap.astro";
 import { getProjectBySlug, getProjects } from "../../lib/supabase";
 
 export const prerender = false;
@@ -226,8 +226,8 @@ const sections = [
       </div>
     </div>
 
-    <!-- Navigation entre projets : Nadir → Zénith -->
-    <ProjectAscent projects={projects} current={project} />
+    <!-- Navigation entre projets : le plan des projets -->
+    <ProjectMap projects={projects} current={project} />
   </div>
 </Layout>
 
