@@ -5,10 +5,12 @@ import ElMagicoReveal from "../../components/projects/ElMagicoReveal.astro";
 import KararraReveal from "../../components/projects/KararraReveal.astro";
 import ItechnixReveal from "../../components/projects/ItechnixReveal.astro";
 import FlexyRentReveal from "../../components/projects/FlexyRentReveal.astro";
+import DayfleurReveal from "../../components/projects/DayfleurReveal.astro";
 import ElMagicoExtras from "../../components/projects/ElMagicoExtras.astro";
 import KararraExtras from "../../components/projects/KararraExtras.astro";
 import ItechnixExtras from "../../components/projects/ItechnixExtras.astro";
 import FlexyRentExtras from "../../components/projects/FlexyRentExtras.astro";
+import DayfleurExtras from "../../components/projects/DayfleurExtras.astro";
 import ProjectAscent from "../../components/ProjectAscent.astro";
 import CaseGallery from "../../components/CaseGallery.astro";
 import { getProjectBySlug, getProjects } from "../../lib/supabase";
@@ -33,6 +35,7 @@ const customReveals = {
   "kararra": KararraReveal,
   "itechnix": ItechnixReveal,
   "flexyrent": FlexyRentReveal,
+  "dayfleur": DayfleurReveal,
 };
 const Reveal = customReveals[project.slug as keyof typeof customReveals] ?? DefaultReveal;
 
@@ -45,6 +48,7 @@ const customExtras = {
   kararra: KararraExtras,
   itechnix: ItechnixExtras,
   flexyrent: FlexyRentExtras,
+  dayfleur: DayfleurExtras,
 };
 const Extras = customExtras[project.slug as keyof typeof customExtras];
 

@@ -1,0 +1,706 @@
+---
+// Contenus interactifs propres à Dayfleur (page projet).
+//   - section "development" → la commande jouable : fiche produit
+//     (7 tiges minimum, message personnalisé) puis panier
+//     « Livraison & créneau »
+//   - section "outcome"     → captures annotées
+// Interactions : src/scripts/dayfleur-extras.js
+//
+// Produit, prix, créneaux et libellés : relevés sur le site en ligne.
+
+import AnnotatedCaptures, { type Capture } from "../AnnotatedCaptures.astro";
+
+interface Props {
+  section: string;
+}
+
+const { section } = Astro.props;
+const assets = "/projects/dayfleur";
+
+const product = { name: "Roses rouges à la pièce", price: 6, min: 7 };
+
+const modes = [
+  { id: "livraison", name: "Livraison à domicile", detail: "Selon zone et tarif" },
+  { id: "retrait", name: "Retrait en magasin", detail: "Gratuit — Route de Mon-Idée 115, 1253 Vandœuvres" },
+];
+
+const slots = [
+  { id: "matin", name: "Matin", hours: "9h – 14h" },
+  { id: "apres-midi", name: "Après-midi", hours: "14h – 18h" },
+];
+
+const chf = (n: number) => "CHF " + n.toFixed(2);
+
+const captures: Capture[] = [
+  {
+    id: "accueil",
+    label: "Accueil",
+    image: `${assets}/galerie-01-accueil.webp`,
+    width: 1600,
+    height: 842,
+    alt: "Page d'accueil de la boutique Dayfleur",
+    notes: [
+      {
+        dot: { x: 2, y: 0.5 },
+        zones: [{ x: 0, y: 0, w: 100, h: 6.5 }],
+        title: "Les promesses, dès le premier regard",
+        text: "La barre d'annonce fait défiler ce qui compte pour commander des fleurs : message personnalisé, livraison en Suisse, choix des dates de livraison.",
+      },
+      {
+        dot: { x: 30, y: 39 },
+        zones: [{ x: 30, y: 39, w: 39.5, h: 61 }],
+        title: "Une bannière qui pose le ton",
+        text: "« L'art floral à Genève », un titre à empattements et quelques mots en italique vieux rose : l'univers du fleuriste se lit d'un coup d'œil.",
+      },
+      {
+        dot: { x: 34, y: 89.5 },
+        zones: [{ x: 34, y: 89.5, w: 32, h: 7.5 }],
+        title: "Fleurs ou plantes",
+        text: "Deux entrées mènent directement aux deux catalogues de la boutique.",
+      },
+    ],
+  },
+  {
+    id: "fiche",
+    label: "Fiche produit",
+    image: `${assets}/galerie-04-fiche-produit.webp`,
+    width: 1600,
+    height: 860,
+    alt: "Fiche produit des roses rouges à la pièce",
+    notes: [
+      {
+        dot: { x: 57, y: 38 },
+        zones: [
+          { x: 57, y: 38, w: 9.5, h: 6.5 },
+          { x: 57, y: 72.5, w: 40, h: 6 },
+        ],
+        title: "7 tiges minimum",
+        text: "Les roses à la pièce se commandent à partir de 7 tiges : le compteur démarre à 7 et le minimum est rappelé sous le formulaire.",
+      },
+      {
+        dot: { x: 57, y: 47 },
+        zones: [{ x: 57, y: 47, w: 40, h: 19.5 }],
+        title: "Un mot pour accompagner le bouquet",
+        text: "Le client écrit son message directement sur la fiche produit : il suit le bouquet jusqu'à la commande.",
+      },
+      {
+        dot: { x: 57, y: 81.5 },
+        zones: [{ x: 57, y: 81.5, w: 40, h: 15 }],
+        title: "Ajouter ou commander tout de suite",
+        text: "« Ajouter au panier » pour continuer ses achats, « Acheter maintenant » pour passer directement à la commande.",
+      },
+    ],
+  },
+  {
+    id: "panier",
+    label: "Panier",
+    image: `${assets}/galerie-06-panier-livraison.webp`,
+    width: 1600,
+    height: 854,
+    alt: "Panier Dayfleur avec le bloc Livraison & créneau",
+    notes: [
+      {
+        dot: { x: 70.5, y: 33 },
+        zones: [{ x: 70.5, y: 33, w: 27.5, h: 24 }],
+        title: "Livraison ou retrait en boutique",
+        text: "Le client choisit entre la livraison à domicile, selon la zone, et le retrait gratuit à la boutique de Vandœuvres.",
+      },
+      {
+        dot: { x: 70.5, y: 59 },
+        zones: [{ x: 70.5, y: 59, w: 27.5, h: 15 }],
+        title: "Le jour de livraison",
+        text: "Un calendrier permet de choisir le jour où le bouquet doit arriver.",
+      },
+      {
+        dot: { x: 70.5, y: 76 },
+        zones: [{ x: 70.5, y: 76, w: 27.5, h: 14 }],
+        title: "Matin ou après-midi",
+        text: "Deux créneaux au choix : de 9 h à 14 h ou de 14 h à 18 h.",
+      },
+    ],
+  },
+  {
+    id: "abonnements",
+    label: "Abonnements",
+    image: `${assets}/galerie-07-abonnements.webp`,
+    width: 1600,
+    height: 843,
+    alt: "Les deux formules d'abonnement Dayfleur",
+    notes: [
+      {
+        dot: { x: 5.5, y: 26 },
+        zones: [
+          { x: 5.5, y: 26, w: 23.7, h: 23 },
+          { x: 30.8, y: 26, w: 23.7, h: 23 },
+        ],
+        title: "Fleurs ou plantes",
+        text: "Deux formules présentées côte à côte : des bouquets composés à la main ou une sélection de plantes.",
+      },
+      {
+        dot: { x: 10, y: 52.5 },
+        zones: [
+          { x: 10, y: 52.5, w: 16, h: 4.5 },
+          { x: 35, y: 52.5, w: 16, h: 4.5 },
+        ],
+        title: "Un prix d'appel clair",
+        text: "« Dès 59.9 CHF/mois » : le tarif de départ est visible avant même d'ouvrir la formule.",
+      },
+      {
+        dot: { x: 7, y: 62 },
+        zones: [
+          { x: 7, y: 62, w: 21, h: 17.5 },
+          { x: 32.5, y: 62, w: 21, h: 17.5 },
+        ],
+        title: "Sans engagement",
+        text: "De 1 à 4 bouquets ou plantes par mois, sans engagement, avec report ou changement d'adresse en un clic.",
+      },
+    ],
+  },
+  {
+    id: "contact",
+    label: "Contact",
+    image: `${assets}/galerie-11-contact-formulaire.webp`,
+    width: 1600,
+    height: 860,
+    alt: "Formulaire de contact Dayfleur",
+    notes: [
+      {
+        dot: { x: 3, y: 36.5 },
+        zones: [{ x: 3, y: 36.5, w: 42, h: 19 }],
+        title: "Un sujet en un clic",
+        text: "Commande, mariage, deuil, abonnement, projet d'entreprise ou autre : le client précise sa demande avant d'écrire.",
+      },
+      {
+        dot: { x: 3, y: 61 },
+        zones: [{ x: 3, y: 61, w: 53, h: 23 }],
+        title: "Un message guidé",
+        text: "Le champ invite à tout dire d'emblée : date, lieu, ambiance, budget.",
+      },
+      {
+        dot: { x: 60.5, y: 64 },
+        zones: [{ x: 60.5, y: 64, w: 36, h: 36 }],
+        title: "Les infos pratiques à portée",
+        text: "L'atelier, les horaires (du lundi au dimanche, de 9 h à 19 h) et l'adresse email restent à côté du formulaire.",
+      },
+    ],
+  },
+];
+---
+
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Jost:wght@400;500&display=swap"
+/>
+
+{section === "development" && (
+  <div class="case-extra dfl-order" data-dfl-order data-price={product.price} data-min={product.min} data-case-reveal>
+    <div class="extra-head">
+      <span class="extra-kicker">Livraison &amp; créneau</span>
+      <h3 class="extra-title">Composez une commande, de la fiche au panier</h3>
+    </div>
+
+    <div class="ord-grid">
+      <!-- Fiche produit : quantité minimale + message personnalisé -->
+      <div class="ord-product">
+        <img class="ord-product-img" src={`${assets}/roses-rouges.webp`} alt="Bouquet de roses rouges" width="600" height="600" loading="lazy" />
+        <div class="ord-product-info">
+          <span class="ord-brand">Dayfleur</span>
+          <p class="ord-name">{product.name}</p>
+          <p class="ord-price">{chf(product.price)}</p>
+
+          <div class="ord-qty">
+            <button type="button" data-qty-minus aria-label="Retirer une tige">−</button>
+            <output data-qty aria-live="polite">{product.min}</output>
+            <button type="button" data-qty-plus aria-label="Ajouter une tige">+</button>
+          </div>
+
+          <label class="ord-label" for="dfl-message">Ajouter un message personnalisé</label>
+          <textarea id="dfl-message" data-message rows="4" maxlength="180" placeholder="Écrivez votre message ici…"></textarea>
+
+          <p class="ord-min" data-min-note>Quantité minimale de commande : {product.min} tiges.</p>
+
+          <button type="button" class="ord-add" data-add>Ajouter au panier</button>
+        </div>
+      </div>
+
+      <!-- Panier : livraison & créneau -->
+      <div class="ord-cart">
+        <p class="ord-cart-title">Panier</p>
+
+        <div class="ord-line" data-line>
+          <img src={`${assets}/roses-rouges.webp`} alt="" width="600" height="600" loading="lazy" />
+          <div>
+            <strong>{product.name}</strong>
+            <span data-line-qty>{product.min} × {chf(product.price)}</span>
+            <em data-line-message hidden></em>
+          </div>
+        </div>
+
+        <div class="ord-block">
+          <p class="ord-block-title">Livraison &amp; créneau</p>
+
+          <p class="ord-sub">Mode de récupération</p>
+          <div class="ord-modes" role="radiogroup" aria-label="Mode de récupération">
+            {modes.map((mode, index) => (
+              <button type="button" role="radio" aria-checked={index === 0 ? "true" : "false"} data-mode={mode.id} data-name={mode.name}>
+                <strong>{mode.name}</strong>
+                <span>{mode.detail}</span>
+              </button>
+            ))}
+          </div>
+
+          <label class="ord-cap" for="dfl-date">Date de livraison</label>
+          <input id="dfl-date" type="date" data-date />
+          <p class="ord-help">Choisissez le jour où vous souhaitez recevoir votre commande.</p>
+
+          <p class="ord-sub">Créneau de livraison</p>
+          <div class="ord-slots" role="radiogroup" aria-label="Créneau de livraison">
+            {slots.map((slot) => (
+              <button type="button" role="radio" aria-checked="false" data-slot={slot.id} data-name={`${slot.name} (${slot.hours})`}>
+                <strong>{slot.name}</strong>
+                <span>{slot.hours}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <p class="ord-tax">Taxes et frais d'expédition calculés lors du paiement</p>
+        <button type="button" class="ord-checkout" data-checkout>
+          <span data-checkout-label>Passer la commande</span>
+          <span data-total>{chf(product.price * product.min)}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Ce que la commande emporte avec elle -->
+    <div class="ord-recap" aria-live="polite">
+      <p class="ord-recap-title">Ce que la commande transmet à l'atelier</p>
+      <dl>
+        <div><dt>Article</dt><dd data-r-item>{product.min} × {product.name}</dd></div>
+        <div><dt>Message</dt><dd data-r-message>—</dd></div>
+        <div><dt>Récupération</dt><dd data-r-mode>{modes[0].name}</dd></div>
+        <div><dt>Date</dt><dd data-r-date>À choisir</dd></div>
+        <div><dt>Créneau</dt><dd data-r-slot>À choisir</dd></div>
+      </dl>
+    </div>
+    <p class="dfl-demo-note">Produit, prix et créneaux relevés sur la boutique · rien n'est commandé.</p>
+  </div>
+)}
+
+{section === "outcome" && (
+  <AnnotatedCaptures captures={captures} kicker="Captures annotées" title="La boutique, écran par écran" />
+)}
+
+<script>
+  import { initDayfleurExtras } from "../../scripts/dayfleur-extras";
+  initDayfleurExtras();
+</script>
+
+<style>
+  /* --- Bloc commun aux contenus sur mesure --- */
+  .case-extra {
+    grid-column: 1 / -1;
+    margin-top: clamp(1.5rem, 4vw, 3rem);
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+    border-radius: 14px;
+    background: color-mix(in srgb, currentColor 3%, transparent);
+  }
+  .extra-head {
+    margin-bottom: clamp(1.5rem, 3vw, 2.25rem);
+  }
+  .extra-kicker {
+    display: block;
+    margin-bottom: 0.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+  }
+  .extra-title {
+    margin: 0;
+    font-weight: 500;
+    font-size: clamp(1.4rem, 2.4vw, 1.9rem);
+    line-height: 1.15;
+  }
+  .dfl-demo-note {
+    margin: 1rem 0 0;
+    font-size: 0.75rem;
+    line-height: 1.6;
+    opacity: 0.6;
+  }
+
+  /* Palette et polices de la boutique Dayfleur */
+  .ord-product,
+  .ord-cart {
+    --d-cream: #fbf8f3;
+    --d-sand: #f2ebe3;
+    --d-rose: #c69495;
+    --d-brown: #3d3936;
+    --d-ink: #2f2b29;
+    --d-soft: #7a716c;
+    --d-line: #e6ddd5;
+    --d-serif: "Cormorant Garamond", Georgia, serif;
+    font-family: "Jost", system-ui, sans-serif;
+  }
+
+  .ord-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: clamp(1.25rem, 3vw, 2.5rem);
+    align-items: stretch;
+  }
+
+  /* ============ Fiche produit ============ */
+  .ord-product {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(1rem, 2.5vw, 1.75rem);
+    align-content: center;
+    align-items: start;
+    padding: clamp(1rem, 2.5vw, 1.6rem);
+    border-radius: 6px;
+    background: var(--d-cream);
+    color: var(--d-ink);
+    box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.45);
+  }
+  .ord-product-img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+  .ord-product-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  .ord-brand {
+    font-family: var(--d-serif);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--d-soft);
+  }
+  .ord-name {
+    margin: 0.35rem 0 0.2rem;
+    font-family: var(--d-serif);
+    font-size: clamp(1.05rem, 1.6vw, 1.35rem);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    line-height: 1.25;
+  }
+  .ord-price {
+    margin: 0 0 1rem;
+    font-family: var(--d-serif);
+    font-size: 1.05rem;
+    letter-spacing: 0.08em;
+    color: var(--d-soft);
+  }
+  .ord-qty {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--d-line);
+    background: #fff;
+  }
+  .ord-qty button {
+    width: 2.4rem;
+    height: 2.4rem;
+    border: 0;
+    background: none;
+    color: var(--d-ink);
+    font: inherit;
+    font-size: 1.1rem;
+    cursor: pointer;
+  }
+  .ord-qty output {
+    min-width: 2rem;
+    text-align: center;
+  }
+  .ord-label {
+    margin: 1.1rem 0 0.45rem;
+    font-size: 0.85rem;
+  }
+  .ord-product textarea {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.6rem 0.7rem;
+    border: 1px solid var(--d-line);
+    border-radius: 0;
+    background: #fff;
+    color: var(--d-ink);
+    font: inherit;
+    font-size: 0.85rem;
+    resize: vertical;
+  }
+  .ord-product textarea:focus-visible {
+    outline: 2px solid var(--d-rose);
+    outline-offset: 1px;
+  }
+  .ord-min {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0.9rem 0 1rem;
+    padding: 0.5rem 0.7rem;
+    border-left: 2px solid var(--d-rose);
+    background: #f6f0eb;
+    font-size: 0.75rem;
+    font-style: italic;
+    color: var(--d-rose);
+    transition: background-color 0.3s var(--ease-default), color 0.3s var(--ease-default);
+  }
+  .ord-min.is-flash {
+    background: var(--d-rose);
+    color: #fff;
+  }
+  .ord-add {
+    width: 100%;
+    padding: 0.85rem 1rem;
+    border: 0;
+    background: var(--d-rose);
+    color: #fff;
+    font: inherit;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    cursor: pointer;
+  }
+
+  /* ============ Panier ============ */
+  .ord-cart {
+    display: flex;
+    flex-direction: column;
+    padding: clamp(1rem, 2.5vw, 1.5rem);
+    border-radius: 6px;
+    background: var(--d-brown);
+    color: #fff;
+    box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.55);
+  }
+  .ord-cart-title {
+    margin: 0 0 1rem;
+    padding-bottom: 0.8rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    font-family: var(--d-serif);
+    font-size: 1.3rem;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+  }
+  .ord-line {
+    display: grid;
+    grid-template-columns: 3.6rem 1fr;
+    gap: 0.8rem;
+    align-items: start;
+    border-radius: 4px;
+    transition: background-color 0.4s var(--ease-default);
+  }
+  .ord-line.is-updated {
+    background: rgba(198, 148, 149, 0.25);
+  }
+  .ord-line img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+  .ord-line div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+  }
+  .ord-line strong {
+    font-family: var(--d-serif);
+    font-weight: 500;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .ord-line span {
+    font-size: 0.8rem;
+    opacity: 0.85;
+  }
+  .ord-line em {
+    font-size: 0.78rem;
+    color: #e9c1c2;
+    overflow-wrap: anywhere;
+  }
+  .ord-block {
+    margin-top: 1rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+  }
+  .ord-block-title {
+    margin: 0 0 0.8rem;
+    font-size: 0.9rem;
+  }
+  .ord-sub {
+    margin: 0 0 0.5rem;
+    font-size: 0.8rem;
+  }
+  .ord-modes {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    margin-bottom: 1rem;
+  }
+  .ord-modes button,
+  .ord-slots button {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 3px;
+    background: none;
+    color: #fff;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.25s var(--ease-default), border-color 0.25s var(--ease-default);
+  }
+  .ord-modes button strong {
+    font-weight: 500;
+    font-size: 0.85rem;
+  }
+  .ord-modes button span {
+    font-size: 0.72rem;
+    opacity: 0.85;
+  }
+  .ord-modes button[aria-checked="true"],
+  .ord-slots button[aria-checked="true"] {
+    border-color: var(--d-rose);
+    background: var(--d-rose);
+  }
+  .ord-cap {
+    display: block;
+    margin-bottom: 0.45rem;
+    font-weight: 500;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+  .ord-cart input[type="date"] {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 3px;
+    background: none;
+    color: #fff;
+    color-scheme: dark;
+    font: inherit;
+    font-size: 0.85rem;
+  }
+  .ord-help {
+    margin: 0.45rem 0 1rem;
+    font-size: 0.72rem;
+    opacity: 0.8;
+  }
+  .ord-slots {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.45rem;
+  }
+  .ord-slots button {
+    align-items: center;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .ord-slots button strong {
+    font-weight: 500;
+    font-size: 0.8rem;
+  }
+  .ord-slots button span {
+    font-size: 0.72rem;
+  }
+  .ord-modes button:focus-visible,
+  .ord-slots button:focus-visible,
+  .ord-cart input:focus-visible,
+  .ord-checkout:focus-visible,
+  .ord-add:focus-visible,
+  .ord-qty button:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+  .ord-tax {
+    margin: 1.1rem 0 0.7rem;
+    font-size: 0.72rem;
+    opacity: 0.8;
+  }
+  .ord-checkout {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: auto;
+    padding: 0.9rem 1rem;
+    border: 0;
+    background: var(--d-rose);
+    color: #fff;
+    font: inherit;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  /* ============ Ce que la commande transmet ============ */
+  .ord-recap {
+    margin-top: clamp(1rem, 2.5vw, 1.75rem);
+    padding: clamp(1rem, 2vw, 1.4rem);
+    border: 1px dashed color-mix(in srgb, currentColor 25%, transparent);
+    border-radius: 10px;
+  }
+  .ord-recap-title {
+    margin: 0 0 0.9rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+  }
+  .ord-recap dl {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 0;
+  }
+  .ord-recap dt {
+    margin-bottom: 0.3rem;
+    font-size: 0.72rem;
+    opacity: 0.6;
+  }
+  .ord-recap dd {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  .ord-recap dd.is-empty {
+    opacity: 0.45;
+  }
+
+  @media (max-width: 1000px) {
+    .ord-grid {
+      grid-template-columns: 1fr;
+    }
+    .ord-recap dl {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 560px) {
+    .ord-product {
+      grid-template-columns: 1fr;
+    }
+    .ord-product-img {
+      max-height: 14rem;
+    }
+    .ord-checkout {
+      letter-spacing: 0.06em;
+      font-size: 0.75rem;
+    }
+  }
+</style>

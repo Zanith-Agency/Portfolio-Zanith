@@ -1,0 +1,765 @@
+---
+// Introduction sur mesure du projet Dayfleur.
+//
+// Principe : « la boutique devient son thème ». Les deux univers
+// partagent les MÊMES emplacements (.dfl-slot--…) :
+//   - l'écran d'accueil devient l'éditeur de thème Shopify,
+//   - le titre devient la typographie du thème,
+//   - l'accroche devient la palette,
+//   - la carte du bouquet devient le code de la fiche produit
+//     (message personnalisé, minimum de 7 tiges),
+//   - la carte « Livraison & créneau » devient les champs du panier,
+//   - la barre d'annonce devient le parcours fiche → panier → commande.
+//
+// Les extraits de code sont simplifiés : ils montrent le principe, pas
+// le code exact du thème.
+import ProjectReveal from "../ProjectReveal.astro";
+import type { Project } from "../../lib/supabase";
+
+interface Props {
+  project: Project;
+}
+
+const { project } = Astro.props;
+const assets = "/projects/dayfleur";
+
+let siteHost: string | null = null;
+try {
+  siteHost = project.site_url ? new URL(project.site_url).hostname.replace(/^www\./, "") : null;
+} catch {
+  siteHost = null;
+}
+const meta = [project.project_year, siteHost].filter(Boolean).join(" — ");
+
+// Couleurs relevées sur le site
+const palette = [
+  { name: "Crème", hex: "#FBF8F3" },
+  { name: "Sable", hex: "#F7F2E8" },
+  { name: "Vieux rose", hex: "#C69495" },
+  { name: "Brun", hex: "#3D3936" },
+];
+
+// Sections de la page d'accueil dans l'éditeur de thème
+const sections = [
+  { name: "Barre d'annonces", group: true },
+  { name: "En-tête", group: true },
+  { name: "Bannière", active: true },
+  { name: "L'inspiration du moment" },
+  { name: "Ajouter une section", add: true },
+  { name: "Pied de page", group: true },
+];
+
+// Extraits affichés dans les coulisses (texte brut : les accolades et
+// les chevrons restent dans des variables pour ne pas être lus par Astro)
+const productCode = `<!-- 7 tiges min. -->
+<input type="number"
+  name="quantity"
+  min="7" value="7">
+
+<!-- Message -->
+<textarea name=
+"properties[Message]">
+</textarea>`;
+
+const cartCode = `attributes[Mode de récupération]
+attributes[Date de livraison]
+attributes[Créneau]`;
+---
+
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Jost:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap"
+/>
+
+<ProjectReveal headerTheme="light" behindTheme="dark">
+  <!-- ============ Univers 1 — PROJECT SHOWCASE : la boutique ============ -->
+  <div slot="showcase" class="dfl dfl--showcase">
+    <div class="dfl-glow" aria-hidden="true"></div>
+
+    <div class="dfl-slot dfl-slot--title">
+      <span class="dfl-kicker">{project.category}</span>
+      <h1 class="dfl-title">Day<em>fleur.</em></h1>
+    </div>
+
+    <div class="dfl-slot dfl-slot--meta">
+      <p class="dfl-tagline">{project.tagline || "Des fleurs pour chaque émotion."}</p>
+      {meta && <p class="dfl-meta">{meta}</p>}
+    </div>
+
+    <figure class="dfl-slot dfl-slot--screen dfl-laptop">
+      <img
+        src={`${assets}/galerie-01-accueil.webp`}
+        alt="Page d'accueil de la boutique Dayfleur"
+        width="1600"
+        height="842"
+        fetchpriority="high"
+      />
+    </figure>
+
+    <!-- Un bouquet, comme dans le catalogue -->
+    <div class="dfl-slot dfl-slot--a dfl-product" aria-hidden="true">
+      <img src={`${assets}/bouquet-pinka.webp`} alt="" width="600" height="600" loading="eager" />
+      <div class="dfl-product-row">
+        <strong>Pinka</strong>
+        <span>À partir de CHF 79.90</span>
+      </div>
+    </div>
+
+    <!-- Le bloc « Livraison & créneau » du panier -->
+    <div class="dfl-slot dfl-slot--b dfl-slotcard" aria-hidden="true">
+      <span class="dfl-slotcard-title">Livraison &amp; créneau</span>
+      <div class="dfl-slotcard-choices">
+        <span>Matin<small>9h – 14h</small></span>
+        <span class="is-on">Après-midi<small>14h – 18h</small></span>
+      </div>
+    </div>
+
+    <!-- La barre d'annonce -->
+    <div class="dfl-slot dfl-slot--extra dfl-announce" aria-hidden="true">
+      <span>Message personnalisé</span>
+      <i>·</i>
+      <span>Livraison en Suisse</span>
+      <i>·</i>
+      <span>Choix des dates</span>
+    </div>
+  </div>
+
+  <!-- ============ Univers 2 — BEHIND THE SCENES : le thème ============ -->
+  <div slot="behind" class="dfl dfl--behind">
+    <div class="dfl-grid" aria-hidden="true"></div>
+
+    <!-- Le titre devient la typographie -->
+    <div class="dfl-slot dfl-slot--title" aria-hidden="true">
+      <span class="dfl-kicker dfl-kicker--code">Thème Shopify · typographie</span>
+      <div class="dfl-type">
+        <div>
+          <span class="dfl-type-serif">Aa</span>
+          <small>Titres · serif</small>
+        </div>
+        <div>
+          <span class="dfl-type-sans">Aa</span>
+          <small>Textes · sans serif</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- L'accroche devient la palette -->
+    <div class="dfl-slot dfl-slot--meta dfl-palette" aria-hidden="true">
+      <span class="dfl-panel-title">Palette</span>
+      <ul>
+        {palette.map((color) => (
+          <li>
+            <i style={`background:${color.hex}`}></i>
+            <span>{color.name}<small>{color.hex}</small></span>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <!-- L'écran devient l'éditeur de thème -->
+    <figure class="dfl-slot dfl-slot--screen dfl-editor" aria-hidden="true">
+      <div class="dfl-editor-bar">
+        <span class="dfl-editor-dots"><i></i><i></i><i></i></span>
+        <span class="dfl-editor-page">Accueil</span>
+        <span class="dfl-editor-save">Enregistrer</span>
+      </div>
+      <div class="dfl-editor-body">
+        <ul class="dfl-editor-side">
+          {sections.map((s) => (
+            <li class:list={[{ "is-group": s.group, "is-active": s.active, "is-add": s.add }]}>
+              <i></i>{s.name}
+            </li>
+          ))}
+        </ul>
+        <div class="dfl-editor-canvas">
+          <div class="dfl-editor-page-preview">
+            <img src={`${assets}/galerie-01-accueil.webp`} alt="" width="1600" height="842" loading="eager" />
+            <span class="dfl-editor-select"><b>Bannière</b></span>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <!-- La carte du bouquet devient le code de la fiche produit -->
+    <div class="dfl-slot dfl-slot--a dfl-code-card" aria-hidden="true">
+      <span class="dfl-panel-title">Fiche produit</span>
+      <pre>{productCode}</pre>
+    </div>
+
+    <!-- Le créneau devient les champs du panier -->
+    <div class="dfl-slot dfl-slot--b dfl-code-card dfl-code-card--cart" aria-hidden="true">
+      <span class="dfl-panel-title">Panier · Livraison &amp; créneau</span>
+      <pre>{cartCode}</pre>
+    </div>
+
+    <!-- La barre d'annonce devient le parcours de la commande -->
+    <div class="dfl-slot dfl-slot--extra dfl-schema" aria-hidden="true">
+      <span>Fiche produit</span>
+      <i>→</i>
+      <span class="dfl-schema-on">Panier</span>
+      <i>→</i>
+      <span>Commande</span>
+    </div>
+  </div>
+</ProjectReveal>
+
+<style>
+  /* ============ Base commune ============ */
+  .dfl {
+    --d-cream: #fbf8f3;
+    --d-sand: #f7f2e8;
+    --d-rose: #c69495;
+    --d-rose-deep: #a9787a;
+    --d-brown: #3d3936;
+    --d-ink: #2f2b29;
+    --d-soft: #7a716c;
+    --d-night: #1e1a19;
+    --d-night-2: #2a2523;
+    --d-serif: "Cormorant Garamond", Georgia, serif;
+    --d-sans: "Jost", system-ui, sans-serif;
+    --d-mono: "JetBrains Mono", ui-monospace, monospace;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    font-family: var(--d-sans);
+  }
+  .dfl figure {
+    margin: 0;
+  }
+  .dfl img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+  }
+
+  /* --- Emplacements partagés --- */
+  .dfl-slot {
+    position: absolute;
+    box-sizing: border-box;
+  }
+  .dfl-slot--title { left: 6%; top: 24%; width: 36%; }
+  .dfl-slot--meta { left: 6%; top: 62%; width: 28%; }
+  .dfl-slot--screen {
+    left: 45%;
+    top: 22%;
+    width: min(46%, 84vh);
+    aspect-ratio: 1600 / 842;
+  }
+  .dfl-slot--a {
+    left: 33%;
+    top: 55%;
+    width: min(15%, 30vh);
+    aspect-ratio: 4 / 5;
+  }
+  .dfl-slot--b {
+    left: 77%;
+    top: 9%;
+    width: min(17%, 32vh);
+    aspect-ratio: 5 / 2;
+  }
+  .dfl-slot--extra {
+    left: 58%;
+    top: 81%;
+    width: min(34%, 62vh);
+  }
+
+  /* --- Titre --- */
+  .dfl-kicker {
+    display: block;
+    margin-bottom: 1.1rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.24em;
+    color: var(--d-rose-deep);
+  }
+  .dfl-title {
+    margin: 0;
+    font-family: var(--d-serif);
+    font-weight: 400;
+    font-size: min(8.4vw, 15vh);
+    line-height: 0.95;
+    letter-spacing: -0.01em;
+    color: var(--d-ink);
+  }
+  .dfl-title em {
+    font-style: italic;
+    color: var(--d-rose);
+  }
+
+  /* ============ Univers 1 — la boutique ============ */
+  .dfl--showcase {
+    background: var(--d-cream);
+    color: var(--d-ink);
+  }
+  .dfl-glow {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 55% 60% at 72% 45%, rgba(198, 148, 149, 0.18), transparent 70%),
+      radial-gradient(ellipse 45% 40% at 0% 100%, rgba(61, 57, 54, 0.06), transparent 70%);
+  }
+  .dfl-tagline {
+    margin: 0 0 1.2rem;
+    font-family: var(--d-serif);
+    font-size: clamp(1.25rem, 1.8vw, 1.7rem);
+    line-height: 1.35;
+    color: var(--d-soft);
+  }
+  .dfl-meta {
+    margin: 0;
+    font-size: 0.72rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: #a49a94;
+  }
+  .dfl-laptop {
+    border-radius: 6px;
+    box-shadow:
+      0 0 0 10px #2b2725,
+      0 0 0 11px #57504c,
+      0 40px 80px rgba(61, 57, 54, 0.3);
+  }
+  .dfl-laptop img {
+    border-radius: 6px;
+  }
+  .dfl-laptop::after {
+    content: "";
+    position: absolute;
+    left: -9%;
+    right: -9%;
+    top: calc(100% + 11px);
+    height: 14px;
+    border-radius: 0 0 14px 14px;
+    background: linear-gradient(to bottom, #6a625d, #2b2725);
+    box-shadow: 0 20px 30px rgba(61, 57, 54, 0.25);
+  }
+
+  .dfl-product {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 4px;
+    background: var(--d-sand);
+    box-shadow: 0 30px 60px rgba(61, 57, 54, 0.22);
+  }
+  .dfl-product img {
+    flex: 1;
+    min-height: 0;
+    object-position: center;
+  }
+  .dfl-product-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.7rem 0.5rem 0.8rem;
+    font-family: var(--d-serif);
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    text-align: center;
+  }
+  .dfl-product-row strong {
+    font-weight: 500;
+    font-size: clamp(0.72rem, 0.95vw, 0.9rem);
+  }
+  .dfl-product-row span {
+    font-size: clamp(0.58rem, 0.75vw, 0.72rem);
+    color: var(--d-soft);
+  }
+
+  .dfl-slotcard {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.55rem;
+    padding: 0 0.9rem;
+    border-radius: 8px;
+    background: var(--d-brown);
+    color: #fff;
+    box-shadow: 0 20px 40px rgba(61, 57, 54, 0.3);
+  }
+  .dfl-slotcard-title {
+    font-size: clamp(0.62rem, 0.8vw, 0.78rem);
+  }
+  .dfl-slotcard-choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem;
+  }
+  .dfl-slotcard-choices span {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.3rem 0.2rem;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    border-radius: 3px;
+    font-weight: 500;
+    font-size: clamp(0.55rem, 0.7vw, 0.7rem);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .dfl-slotcard-choices small {
+    font-size: 0.85em;
+    opacity: 0.85;
+  }
+  .dfl-slotcard-choices .is-on {
+    border-color: var(--d-rose);
+    background: var(--d-rose);
+  }
+
+  .dfl-announce {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.7rem 1.2rem;
+    border-radius: 999px;
+    background: var(--d-rose);
+    color: #fff;
+    font-size: clamp(0.62rem, 0.85vw, 0.8rem);
+    box-shadow: 0 20px 40px rgba(198, 148, 149, 0.35);
+  }
+  .dfl-announce i {
+    font-style: normal;
+    opacity: 0.7;
+  }
+
+  /* ============ Univers 2 — le thème ============ */
+  .dfl--behind {
+    background: var(--d-night);
+    color: #f3ece6;
+  }
+  .dfl-grid {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle, rgba(255, 240, 230, 0.09) 1px, transparent 1.2px);
+    background-size: 22px 22px;
+  }
+  .dfl-kicker--code {
+    font-family: var(--d-mono);
+    letter-spacing: 0.08em;
+    text-transform: none;
+    color: var(--d-rose);
+  }
+  .dfl-type {
+    display: flex;
+    gap: clamp(1.5rem, 3vw, 3rem);
+  }
+  .dfl-type div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .dfl-type-serif,
+  .dfl-type-sans {
+    font-size: min(7.4vw, 13vh);
+    line-height: 0.95;
+  }
+  .dfl-type-serif {
+    font-family: var(--d-serif);
+  }
+  .dfl-type-sans {
+    font-family: var(--d-sans);
+    font-weight: 400;
+    color: var(--d-rose);
+  }
+  .dfl-type small {
+    font-family: var(--d-mono);
+    font-size: 0.72rem;
+    color: rgba(255, 245, 238, 0.5);
+  }
+  .dfl-panel-title {
+    display: block;
+    margin-bottom: 0.6rem;
+    font-family: var(--d-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    color: var(--d-rose);
+  }
+  .dfl-palette ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .dfl-palette li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .dfl-palette i {
+    flex: none;
+    width: 1.8rem;
+    height: 1.8rem;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+  }
+  .dfl-palette span {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.88rem;
+  }
+  .dfl-palette small {
+    font-family: var(--d-mono);
+    font-size: 0.66rem;
+    color: rgba(255, 245, 238, 0.45);
+  }
+
+  /* --- Éditeur de thème --- */
+  .dfl-editor {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 6px;
+    background: #f1f1f1;
+    color: #303030;
+    box-shadow: 0 40px 80px rgba(0, 0, 0, 0.5);
+  }
+  .dfl-editor-bar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.5rem 0.8rem;
+    background: #1a1a1a;
+    color: #e3e3e3;
+    font-size: clamp(0.55rem, 0.75vw, 0.72rem);
+  }
+  .dfl-editor-dots {
+    display: flex;
+    gap: 0.3rem;
+  }
+  .dfl-editor-dots i {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.25);
+  }
+  .dfl-editor-page {
+    flex: 1;
+    text-align: center;
+  }
+  .dfl-editor-save {
+    padding: 0.2rem 0.6rem;
+    border-radius: 6px;
+    background: #fff;
+    color: #1a1a1a;
+    font-weight: 500;
+  }
+  .dfl-editor-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 27% 1fr;
+    min-height: 0;
+  }
+  .dfl-editor-side {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    margin: 0;
+    padding: 0.6rem 0.45rem;
+    list-style: none;
+    background: #fff;
+    border-right: 1px solid #e3e3e3;
+    font-size: clamp(0.5rem, 0.7vw, 0.7rem);
+  }
+  .dfl-editor-side li {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.32rem 0.4rem 0.32rem 1.1rem;
+    border-radius: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dfl-editor-side li i {
+    flex: none;
+    width: 0.6rem;
+    height: 0.45rem;
+    border: 1px solid #8a8a8a;
+    border-radius: 2px;
+  }
+  .dfl-editor-side li.is-group {
+    padding-left: 0.4rem;
+    font-weight: 500;
+  }
+  .dfl-editor-side li.is-active {
+    background: #ebebeb;
+    font-weight: 500;
+  }
+  .dfl-editor-side li.is-add {
+    color: #005bd3;
+  }
+  .dfl-editor-side li.is-add i {
+    border-color: #005bd3;
+    border-radius: 50%;
+    width: 0.5rem;
+    height: 0.5rem;
+  }
+  .dfl-editor-canvas {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 6% 5%;
+    overflow: hidden;
+  }
+  .dfl-editor-page-preview {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1600 / 842;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  }
+  .dfl-editor-select {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 21%;
+    bottom: 0;
+    border: 2px solid #005bd3;
+  }
+  .dfl-editor-select b {
+    position: absolute;
+    left: -2px;
+    top: -1.2rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px 4px 0 0;
+    background: #005bd3;
+    color: #fff;
+    font-weight: 500;
+    font-size: clamp(0.5rem, 0.65vw, 0.65rem);
+  }
+
+  /* --- Extraits de code --- */
+  .dfl-code-card {
+    display: flex;
+    flex-direction: column;
+    padding: 0.9rem 1rem;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: var(--d-night-2);
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.45);
+  }
+  .dfl-code-card pre {
+    margin: 0;
+    overflow: hidden;
+    font-family: var(--d-mono);
+    font-size: clamp(0.52rem, 0.72vw, 0.72rem);
+    line-height: 1.6;
+    color: #efe6df;
+    white-space: pre;
+  }
+  .dfl-code-card--cart {
+    justify-content: center;
+  }
+  .dfl-code-card--cart pre {
+    color: #e9b9ba;
+  }
+
+  .dfl-schema {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.8rem 1rem;
+    border-radius: 999px;
+    border: 1px dashed rgba(255, 240, 230, 0.28);
+    font-family: var(--d-mono);
+    font-size: clamp(0.6rem, 0.85vw, 0.78rem);
+  }
+  .dfl-schema i {
+    font-style: normal;
+    color: var(--d-rose);
+  }
+  .dfl-schema-on {
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    background: var(--d-rose);
+    color: #fff;
+  }
+
+  /* ============ Mobile et tablette portrait ============ */
+  @media (max-width: 800px) {
+    .dfl-slot--title { left: 6%; top: 13%; width: 88%; }
+    .dfl-title { font-size: min(18vw, 10vh); }
+    .dfl-type-serif,
+    .dfl-type-sans { font-size: min(14vw, 8vh); }
+    .dfl-type small { font-size: 0.6rem; }
+    .dfl-slot--meta { left: 6%; top: 34%; width: 88%; }
+    .dfl-tagline {
+      margin: 0;
+      font-size: 1.15rem;
+      line-height: 1.35;
+    }
+    .dfl-meta {
+      margin-top: 0.8rem;
+    }
+    .dfl-palette ul {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.4rem;
+    }
+    .dfl-palette li {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.3rem;
+    }
+    .dfl-palette span {
+      font-size: 0.7rem;
+    }
+    .dfl-palette i {
+      width: 1.3rem;
+      height: 1.3rem;
+    }
+    .dfl-slot--screen { left: 6%; top: 48%; width: 88%; }
+    .dfl-slot--a {
+      left: 6%;
+      top: 71%;
+      width: min(38%, 23vh);
+    }
+    .dfl-slot--b {
+      left: auto;
+      right: 6%;
+      top: 76%;
+      width: min(50%, 30vh);
+    }
+    .dfl-slot--extra {
+      display: none;
+    }
+    .dfl-laptop {
+      box-shadow:
+        0 0 0 6px #2b2725,
+        0 0 0 7px #57504c,
+        0 20px 40px rgba(61, 57, 54, 0.3);
+    }
+    .dfl-laptop::after {
+      top: calc(100% + 7px);
+      height: 9px;
+    }
+    .dfl-product-row {
+      padding: 0.4rem 0.3rem 0.5rem;
+    }
+    .dfl-product-row strong { font-size: 0.65rem; }
+    .dfl-product-row span { font-size: 0.5rem; letter-spacing: 0.08em; }
+    .dfl-slotcard { padding: 0 0.6rem; gap: 0.35rem; }
+    .dfl-editor-bar { padding: 0.3rem 0.5rem; font-size: 0.5rem; }
+    .dfl-editor-side { font-size: 0.42rem; padding: 0.3rem 0.25rem; }
+    .dfl-editor-side li { padding: 0.18rem 0.2rem 0.18rem 0.6rem; gap: 0.25rem; }
+    .dfl-editor-side li.is-group { padding-left: 0.2rem; }
+    .dfl-editor-select b { font-size: 0.45rem; top: -0.9rem; }
+    .dfl-code-card {
+      padding: 0.5rem 0.6rem;
+    }
+    .dfl-code-card pre {
+      font-size: 0.48rem;
+    }
+    .dfl-panel-title {
+      font-size: 0.55rem;
+      margin-bottom: 0.3rem;
+    }
+  }
+</style>
