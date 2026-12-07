@@ -12,7 +12,6 @@ import ItechnixExtras from "../../components/projects/ItechnixExtras.astro";
 import FlexyRentExtras from "../../components/projects/FlexyRentExtras.astro";
 import DayfleurExtras from "../../components/projects/DayfleurExtras.astro";
 import ProjectAscent from "../../components/ProjectAscent.astro";
-import CaseGallery from "../../components/CaseGallery.astro";
 import { getProjectBySlug, getProjects } from "../../lib/supabase";
 
 export const prerender = false;
@@ -107,8 +106,6 @@ const facts = [
   { label: "Outils", value: project.tools?.join(", ") },
 ].filter((fact) => fact.value && fact.value.trim() !== "");
 
-const gallery = (project.gallery ?? []).filter((url) => url && url.trim() !== "");
-
 const sections = [
   {
     id: "overview",
@@ -134,7 +131,6 @@ const sections = [
     label: "Design & Development",
     title: "La réalisation",
     body: paragraphs(project.development),
-    visible: paragraphs(project.development).length > 0 || gallery.length > 0,
   },
   {
     id: "outcome",
@@ -225,10 +221,6 @@ const sections = [
             </div>
 
             {Extras && <Extras section={section.id} />}
-
-            {section.id === "development" && gallery.length > 0 && (
-              <CaseGallery images={gallery} title={project.title} />
-            )}
           </section>
         ))}
       </div>
