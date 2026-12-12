@@ -1,241 +1,701 @@
 ---
+// Page Compétences : le parcours d'un client.
+//
+// Les compétences ne sont pas une liste : ce sont les étapes d'une même
+// chaîne. On conçoit le site, on le construit, on y amène du monde, on
+// mesure, puis les chiffres reviennent au début du parcours (la boucle
+// « Optimiser »). Un seul interlocuteur pour toute la chaîne.
+//
+// Structure :
+//   - en-tête + schéma du parcours (cliquable)
+//   - les 4 étapes, reliées par un fil qui se remplit au défilement
+//     (sur ordinateur, le fil est accompagné d'un sommaire collant)
+//   - la boucle « Optimiser » puis l'appel à prendre contact
+// Interactions : src/scripts/competences.js
 import Layout from "../layouts/Layout.astro";
-import StoryPanel from "../components/StoryPanel.astro";
-import { getProjects } from "../lib/supabase";
 
-const projects = await getProjects();
-
-const skillNames = ["Développement web", "Google Ads", "Meta Ads", "SEO & Contenu"];
-
-const panels = [
+const steps = [
   {
-    type: "intro",
-    body: "Je suis Nadir Gherich, fondateur de Zanith — une agence bruxelloise qui construit des sites et pilote des campagnes publicitaires pour des PME qui veulent des résultats, pas juste une vitrine.",
-    backgroundColor: "var(--bg-primary)",
-    textColor: "var(--text-primary)",
-    dark: false,
+    id: "concevoir",
+    number: "01",
+    verb: "Concevoir",
+    skill: "Design UX/UI",
+    paragraphs: [
+      "Avant la première ligne de code, je dessine le parcours : ce que le visiteur doit comprendre, où il doit cliquer, et ce qui doit le convaincre.",
+      "Maquettes, charte graphique, visuels et animations : le design sert l'objectif du site, pas l'inverse.",
+    ],
+    deliverables: [
+      "Arborescence et parcours utilisateur",
+      "Maquettes ordinateur et mobile",
+      "Charte graphique",
+      "Visuels et animations",
+    ],
+    tools: ["Figma", "Illustrator", "Photoshop", "After Effects", "Suite Adobe"],
   },
   {
-    type: "skill",
-    title: "Développement web",
-    body: "Sites vitrines et e-commerce sur-mesure, pensés pour convertir et tenir dans le temps — performance, SEO et intégrations spécifiques dès la conception.",
-    tools: ["Astro", "React", "Shopify", "Stripe", "SEO technique"],
-    backgroundColor: "color-mix(in srgb, var(--color-orange-muted) 80%, white)",
-    textColor: "var(--text-inverse)",
-    dark: true,
-    skillMenuIndex: 0,
+    id: "construire",
+    number: "02",
+    verb: "Construire",
+    skill: "Développement web",
+    paragraphs: [
+      "Je développe des sites sur mesure, rapides et faciles à faire évoluer : sites vitrines, boutiques en ligne et applications web.",
+      "Quand un outil existe déjà chez le client, comme un logiciel de réservation ou un catalogue, je le relie au site plutôt que de tout ressaisir.",
+    ],
+    deliverables: [
+      "Sites vitrines",
+      "Boutiques en ligne",
+      "Applications web",
+      "Intégrations d'API et développements sur mesure",
+    ],
+    tools: ["Astro", "React", "Next.js", "TypeScript", "Shopify", "WordPress", "PHP", "Supabase"],
   },
   {
-    type: "story",
-    body: "Mais un site, aussi soigné soit-il, ne sert à rien si personne ne le trouve. C'est là qu'intervient l'acquisition — construire la visibilité qui amène les bonnes personnes au bon endroit.",
-    backgroundColor: "var(--bg-primary)",
-    textColor: "var(--text-primary)",
-    dark: false,
+    id: "attirer",
+    number: "03",
+    verb: "Attirer",
+    skill: "Google Ads · Meta Ads",
+    paragraphs: [
+      "Un site sans visiteurs reste une vitrine dans une rue vide. Deux leviers complémentaires pour y amener les bonnes personnes.",
+    ],
+    channels: [
+      {
+        name: "Google Ads",
+        audience: "Ceux qui cherchent",
+        text: "Apparaître au moment où quelqu'un tape ce que vous proposez : campagnes sur le réseau de recherche, mots-clés choisis selon l'intention, annonces qui mènent vers la bonne page.",
+      },
+      {
+        name: "Meta Ads",
+        audience: "Ceux qui ne cherchent pas encore",
+        text: "Aller chercher l'audience sur Facebook et Instagram : ciblage, créations testées et retravaillées en continu, relance des personnes qui ont déjà visité le site.",
+      },
+    ],
+    deliverables: [],
+    tools: ["Google Ads", "Meta Ads Manager"],
   },
   {
-    type: "skill",
-    title: "Google Ads",
-    body: "Structuration de campagnes orientée ROI, suivi précis des conversions et optimisation continue des enchères et des mots-clés.",
-    tools: ["Google Ads", "Google Analytics", "Tag Manager", "Looker Studio"],
-    backgroundColor: "var(--color-orange-muted)",
-    textColor: "var(--text-inverse)",
-    dark: true,
-    skillMenuIndex: 1,
-  },
-  {
-    type: "story",
-    body: "Au-delà de la recherche, il y a les réseaux — là où les audiences se construisent, se testent, et se convertissent au fil des créas.",
-    backgroundColor: "var(--bg-primary)",
-    textColor: "var(--text-primary)",
-    dark: false,
-  },
-  {
-    type: "skill",
-    title: "Meta Ads",
-    body: "Campagnes Facebook & Instagram pensées pour l'objectif business, ciblage affiné et itération constante sur les créas et les audiences.",
-    tools: ["Meta Ads Manager", "Meta Pixel", "Creative testing"],
-    backgroundColor: "color-mix(in srgb, var(--color-orange-muted) 85%, black)",
-    textColor: "var(--text-inverse)",
-    dark: true,
-    skillMenuIndex: 2,
-  },
-  {
-    type: "story",
-    body: "Et pour que tout ça tienne dans la durée, il faut un socle solide : un site qui se positionne naturellement, sans dépendre uniquement de la pub.",
-    backgroundColor: "var(--bg-primary)",
-    textColor: "var(--text-primary)",
-    dark: false,
-  },
-  {
-    type: "skill",
-    title: "SEO & Contenu",
-    body: "Audit technique et sémantique, stratégie de contenu alignée business et suivi de positionnement mensuel.",
-    tools: ["Search Console", "Semrush", "Rédaction éditoriale"],
-    backgroundColor: "var(--bg-inverse)",
-    textColor: "var(--text-inverse)",
-    dark: true,
-    skillMenuIndex: 3,
+    id: "mesurer",
+    number: "04",
+    verb: "Mesurer",
+    skill: "Data & tracking",
+    paragraphs: [
+      "Chaque page et chaque campagne sont mesurées : visites, clics, formulaires, achats.",
+      "Je mets en place le suivi des conversions, puis je rassemble les données dans des tableaux de bord lisibles, pour savoir ce qui rapporte vraiment.",
+    ],
+    deliverables: [
+      "Plan de marquage et suivi des conversions",
+      "Tableaux de bord",
+      "Analyse et recommandations",
+    ],
+    tools: ["GA4", "Google Tag Manager", "Meta Pixel", "Looker Studio", "Power BI", "SQL", "Python"],
   },
 ];
 ---
 
 <Layout title="Compétences — Zanith" pageLabel="Compétences">
-  <section class="story">
-    <nav class="services-menu" aria-label="Liste des compétences">
-      {skillNames.map((name, i) => (
-        <button class="services-menu-item" data-index={i} type="button">{name}</button>
-      ))}
-    </nav>
+  <div class="cp" data-cp>
+    <!-- ============ En-tête ============ -->
+    <section class="cp-hero" data-header-theme="light" aria-labelledby="cp-title">
+      <span class="cp-kicker">Compétences</span>
+      <h1 class="cp-title" id="cp-title">
+        Du premier croquis<br />aux premiers clients.
+      </h1>
+      <p class="cp-lead">
+        Un site ne vaut que par les visiteurs qu'il convertit. Je m'occupe de toute la chaîne,
+        du design jusqu'aux chiffres : un seul interlocuteur, et chaque étape nourrit la suivante.
+      </p>
 
-    <aside class="scroll-indicator" aria-hidden="true">
-      <span class="scroll-indicator-number">01</span>
-      <span class="scroll-indicator-line"></span>
-      <span class="scroll-indicator-label">Scroll</span>
-      <span class="scroll-indicator-arrow">↓</span>
-    </aside>
+      <!-- Schéma du parcours : quatre étapes et la boucle -->
+      <nav class="cp-map" aria-label="Les étapes du parcours">
+        <ol class="cp-map-steps">
+          {steps.map((step) => (
+            <li>
+              <a href={`#${step.id}`} data-cp-goto>
+                <span class="cp-map-num">{step.number}</span>
+                <span class="cp-map-verb">{step.verb}</span>
+                <span class="cp-map-skill">{step.skill}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+        <a class="cp-map-loop" href="#optimiser" data-cp-goto>
+          <svg viewBox="0 0 1000 70" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M985 6 V36 Q985 62 959 62 H41 Q15 62 15 36 V12" />
+            <path class="cp-map-loop-head" d="M7 20 L15 8 L23 20" />
+          </svg>
+          <span>Optimiser, et on recommence</span>
+        </a>
+      </nav>
+    </section>
 
-    {panels.map((p, i) => (
-      <StoryPanel
-        type={p.type}
-        title={p.title}
-        body={p.body}
-        tools={p.tools}
-        backgroundColor={p.backgroundColor}
-        textColor={p.textColor}
-        dark={p.dark}
-        index={i}
-        skillMenuIndex={p.skillMenuIndex ?? -1}
-      >
-        {p.title === "Développement web" && (
-          <div class="projects-slider projects-slider--compact" id="projects-slider">
-            <div class="projects-slider-frame">
-              {projects.map((proj, j) => (
-                <figure class="projects-slide" data-index={j}>
-                <img src={proj.image_path} alt={proj.title} loading={j === 0 ? "eager" : "lazy"} />
-                </figure>
-              ))}
-              <div class="wave-crest" aria-hidden="true"></div>
+    <!-- ============ Les étapes ============ -->
+    <div class="cp-journey" data-cp-journey data-header-theme="light">
+      <!-- Sommaire collant + fil du parcours (ordinateur) -->
+      <aside class="cp-rail" aria-hidden="true">
+        <div class="cp-rail-inner">
+          <span class="cp-rail-line"><span class="cp-rail-fill"></span></span>
+          <ol>
+            {steps.map((step) => (
+              <li data-cp-rail={step.id}>
+                <a href={`#${step.id}`} data-cp-goto tabindex="-1">
+                  <span class="cp-rail-dot"></span>
+                  <span class="cp-rail-num">{step.number}</span>
+                  {step.verb}
+                </a>
+              </li>
+            ))}
+            <li data-cp-rail="optimiser" class="cp-rail-loop">
+              <a href="#optimiser" data-cp-goto tabindex="-1">
+                <span class="cp-rail-dot"></span>
+                <span class="cp-rail-num">↺</span>
+                Optimiser
+              </a>
+            </li>
+          </ol>
+        </div>
+      </aside>
+
+      <div class="cp-steps">
+        {steps.map((step) => (
+          <article class="cp-step" id={step.id} data-cp-step aria-labelledby={`cp-${step.id}`}>
+            <header class="cp-step-head">
+              <span class="cp-step-num" aria-hidden="true">{step.number}</span>
+              <div>
+                <h2 class="cp-step-verb" id={`cp-${step.id}`}>{step.verb}</h2>
+                <p class="cp-step-skill">{step.skill}</p>
+              </div>
+            </header>
+
+            <div class="cp-step-body">
+              <div class="cp-step-text">
+                {step.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+              </div>
+
+              <div class="cp-step-side">
+                {step.deliverables.length > 0 && (
+                  <div class="cp-block">
+                    <p class="cp-block-title">Ce que je livre</p>
+                    <ul class="cp-list">
+                      {step.deliverables.map((item) => <li>{item}</li>)}
+                    </ul>
+                  </div>
+                )}
+                <div class="cp-block">
+                  <p class="cp-block-title">Outils</p>
+                  <ul class="cp-tools">
+                    {step.tools.map((tool) => <li>{tool}</li>)}
+                  </ul>
+                </div>
+              </div>
             </div>
-            <div class="projects-slider-controls">
-              <button class="slider-arrow slider-prev" type="button" aria-label="Projet précédent">
-                <svg viewBox="0 0 24 24" width="16" height="16"><path d="M15 4 L7 12 L15 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </button>
-              <span class="slider-current">01</span>
-              <span class="slider-track"><span class="slider-track-fill"></span></span>
-              <span class="slider-total">{String(projects.length).padStart(2, "0")}</span>
-              <button class="slider-arrow slider-next" type="button" aria-label="Projet suivant">
-                <svg viewBox="0 0 24 24" width="16" height="16"><path d="M9 4 L17 12 L9 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </button>
+
+            {step.channels && (
+              <div class="cp-channels">
+                {step.channels.map((channel) => (
+                  <div class="cp-channel">
+                    <p class="cp-channel-audience">{channel.audience}</p>
+                    <h3 class="cp-channel-name">{channel.name}</h3>
+                    <p class="cp-channel-text">{channel.text}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </article>
+        ))}
+
+        <!-- ============ La boucle ============ -->
+        <section class="cp-loop" id="optimiser" data-cp-step aria-labelledby="cp-optimiser">
+          <header class="cp-step-head">
+            <span class="cp-step-num cp-step-num--loop" aria-hidden="true">↺</span>
+            <div>
+              <h2 class="cp-step-verb" id="cp-optimiser">Optimiser</h2>
+              <p class="cp-step-skill">Et on recommence</p>
+            </div>
+          </header>
+          <div class="cp-step-body">
+            <div class="cp-step-text">
+              <p>
+                Les chiffres reviennent au début du parcours : une page qui ne convertit pas est
+                repensée, une campagne trop chère est revue, un formulaire trop long est simplifié.
+              </p>
+              <p>Le site et les campagnes s'améliorent ensemble, d'un cycle à l'autre.</p>
+            </div>
+            <div class="cp-step-side">
+              <a class="cp-back" href="#concevoir" data-cp-goto>
+                <span aria-hidden="true">↑</span> Retour à l'étape 01
+              </a>
             </div>
           </div>
-        )}
-      </StoryPanel>
-    ))}
-  </section>
+        </section>
+      </div>
+    </div>
+
+    <!-- ============ Appel à l'action ============ -->
+    <section class="cp-cta" data-header-theme="dark" aria-labelledby="cp-cta-title">
+      <p class="cp-kicker">Un projet ?</p>
+      <h2 class="cp-cta-title" id="cp-cta-title">Commençons par l'étape 01.</h2>
+      <a class="cp-cta-link" href="/contact">
+        Prendre contact <span aria-hidden="true">→</span>
+      </a>
+    </section>
+  </div>
 
   <script>
-    import { initStoryScroll } from "../scripts/story-scroll";
-    import { initProjectsSlider } from "../scripts/projects-slider";
-    initStoryScroll();
-    initProjectsSlider();
+    import { initCompetences } from "../scripts/competences";
+    import { initHeaderTheme } from "../scripts/header-theme";
+    initCompetences();
+    initHeaderTheme();
   </script>
 </Layout>
 
 <style>
-  .story { position: relative; }
-
-  .services-menu {
-    position: fixed; left: var(--container-padding); top: 50%;
-    transform: translateY(-50%);
-    z-index: 300;
-    display: flex; flex-direction: column; gap: 0.9rem;
+  .cp {
+    --cp-line: color-mix(in srgb, currentColor 15%, transparent);
+    background: var(--bg-primary);
     color: var(--text-primary);
-    transition: color 0.4s var(--ease-default);
-  }
-  .services-menu.is-dark-bg { color: var(--text-inverse); }
-  .services-menu-item {
-    all: unset; cursor: pointer;
-    display: block; padding: 0.3rem 0;
-    font-family: var(--font-mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em;
-    color: inherit;
-    opacity: 0.4; transition: opacity 0.3s var(--ease-default), color 0.3s var(--ease-default);
-    -webkit-tap-highlight-color: transparent;
-  }
-  .services-menu-item:hover { opacity: 0.75; }
-  .services-menu-item.is-active { opacity: 1; color: var(--accent); }
-  .services-menu-item.is-active::before { content: "— "; }
-
-  .scroll-indicator {
-    position: fixed; right: 2rem; top: 50%; transform: translateY(-50%);
-    z-index: 300;
-    display: flex; flex-direction: column; align-items: center; gap: 0.75rem;
-    font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.05em;
-    color: var(--text-primary);
-    transition: color 0.4s var(--ease-default);
-  }
-  .scroll-indicator.is-dark-bg { color: var(--text-inverse); }
-  .scroll-indicator-line { width: 1px; height: 42px; background: currentColor; opacity: 0.3; }
-  .scroll-indicator-label { writing-mode: vertical-rl; transform: rotate(180deg); text-transform: uppercase; opacity: 0.6; }
-  .scroll-indicator-arrow { opacity: 0.6; }
-
-  .projects-slider-frame {
-    position: relative; width: 100%; aspect-ratio: 16 / 9;
-    border-radius: 6px; overflow: hidden;
-    perspective: 1000px;
-  }
-  .projects-slide {
-    position: absolute; inset: 0; margin: 0;
-    transform-style: preserve-3d;
-    backface-visibility: hidden;
-    transform-origin: 0% 50%;
-    will-change: clip-path, transform, filter;
-  }
-  .projects-slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
-
-  .wave-crest {
-    position: absolute; top: 0; bottom: 0; width: 50px;
-    left: -25%;
-    transform: translateX(-50%);
-    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 75%, white) 50%, transparent);
-    filter: blur(8px);
-    opacity: 0; pointer-events: none; z-index: 3;
-    mix-blend-mode: screen;
   }
 
-  .projects-slider-controls {
-    display: flex; align-items: center; gap: 1.25rem;
-    margin-top: 1rem;
+  .cp-kicker {
+    display: block;
+    margin: 0 0 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent);
   }
-  .slider-arrow {
-    all: unset; cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    width: 32px; height: 32px;
-    color: currentColor; opacity: 0.6;
-    transition: opacity 0.25s var(--ease-default);
-  }
-  .slider-arrow:hover { opacity: 1; }
 
-  .slider-current, .slider-total {
-    font-family: var(--font-mono); font-size: 0.8rem; font-weight: 500;
+  /* ============ En-tête ============ */
+  .cp-hero {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: clamp(8rem, 18vh, 11rem) var(--container-padding) clamp(3.5rem, 8vw, 6rem);
   }
-  .slider-total { opacity: 0.5; }
+  .cp-title {
+    margin: 0;
+    font-weight: 800;
+    font-size: clamp(2.6rem, 7.2vw, 6.4rem);
+    line-height: 0.95;
+    letter-spacing: -0.025em;
+    text-transform: uppercase;
+  }
+  .cp-lead {
+    max-width: 36rem;
+    margin: clamp(1.5rem, 3vw, 2.25rem) 0 0;
+    font-weight: 300;
+    font-size: clamp(1rem, 1.3vw, 1.2rem);
+    line-height: 1.65;
+  }
 
-  .slider-track {
-    flex: 1; height: 1px;
-    background: color-mix(in srgb, currentColor 25%, transparent);
+  /* Schéma du parcours */
+  .cp-map {
+    margin-top: clamp(3rem, 7vw, 5rem);
+  }
+  .cp-map-steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid currentColor;
+  }
+  .cp-map-steps li {
     position: relative;
   }
-  .slider-track-fill {
-    position: absolute; left: 0; top: 0; bottom: 0;
+  /* un point sur le fil, au début de chaque étape */
+  .cp-map-steps li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: -6px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--bg-primary);
+    border: 1.5px solid currentColor;
+    transition: background-color 0.3s var(--ease-default);
+  }
+  .cp-map-steps li:hover::before {
     background: var(--accent);
-    width: 0%;
-    transition: width 0.5s var(--ease-default);
+    border-color: var(--accent);
+  }
+  .cp-map-steps a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1.4rem 1rem 0 0;
+    color: inherit;
+    text-decoration: none;
+  }
+  .cp-map-num {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--accent);
+  }
+  .cp-map-verb {
+    font-weight: 700;
+    font-size: clamp(1.1rem, 1.8vw, 1.5rem);
+    text-transform: uppercase;
+    letter-spacing: -0.01em;
+    transition: color 0.3s var(--ease-default);
+  }
+  .cp-map-steps a:hover .cp-map-verb {
+    color: var(--accent);
+  }
+  .cp-map-skill {
+    font-size: 0.85rem;
+    opacity: 0.65;
+  }
+  .cp-map-loop {
+    position: relative;
+    display: block;
+    margin-top: 1.5rem;
+    color: inherit;
+    text-decoration: none;
+  }
+  .cp-map-loop svg {
+    display: block;
+    width: 100%;
+    height: 56px;
+    overflow: visible;
+  }
+  .cp-map-loop path {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.5;
+    stroke-dasharray: 6 6;
+    vector-effect: non-scaling-stroke;
+  }
+  .cp-map-loop .cp-map-loop-head {
+    stroke-dasharray: none;
+  }
+  .cp-map-loop span {
+    position: absolute;
+    left: 50%;
+    bottom: -0.55rem;
+    transform: translateX(-50%);
+    padding: 0 0.9rem;
+    background: var(--bg-primary);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    white-space: nowrap;
   }
 
-  .projects-slider--compact { width: 100%; max-width: 320px; margin: 0 auto; }
+  /* ============ Les étapes ============ */
+  .cp-journey {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 5rem);
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 var(--container-padding) clamp(4rem, 9vw, 7rem);
+  }
 
+  /* Sommaire collant et fil qui se remplit (valeur --cp-progress posée
+     par le script) */
+  .cp-rail-inner {
+    position: sticky;
+    top: 40vh;
+    padding-left: 1.4rem;
+  }
+  .cp-rail-line {
+    position: absolute;
+    left: 5px;
+    top: 0.5rem;
+    bottom: 0.5rem;
+    width: 1px;
+    background: var(--cp-line);
+  }
+  .cp-rail-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    transform: scaleY(var(--cp-progress, 0));
+    transform-origin: top;
+  }
+  .cp-rail ol {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cp-rail a {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: inherit;
+    text-decoration: none;
+    opacity: 0.4;
+    transition: opacity 0.3s var(--ease-default), color 0.3s var(--ease-default);
+  }
+  .cp-rail-dot {
+    position: absolute;
+    left: calc(-1.4rem + 1px);
+    top: 0.2em;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--bg-primary);
+    border: 1.5px solid currentColor;
+  }
+  .cp-rail li.is-done a {
+    opacity: 0.75;
+  }
+  .cp-rail li.is-done .cp-rail-dot {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .cp-rail li.is-active a {
+    opacity: 1;
+    color: var(--accent);
+  }
+  .cp-rail li.is-active .cp-rail-dot {
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+
+  .cp-step,
+  .cp-loop {
+    padding: clamp(3.5rem, 8vw, 6.5rem) 0;
+    border-top: 1px solid var(--cp-line);
+    scroll-margin-top: 4rem;
+  }
+  .cp-step-head {
+    display: flex;
+    align-items: flex-start;
+    gap: clamp(1rem, 3vw, 2.25rem);
+    margin-bottom: clamp(1.75rem, 4vw, 3rem);
+  }
+  .cp-step-num {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: clamp(0.85rem, 1.2vw, 1rem);
+    line-height: 1;
+    padding-top: 0.6em;
+    color: var(--accent);
+  }
+  .cp-step-num--loop {
+    font-family: var(--font-display);
+    font-size: clamp(1.2rem, 2vw, 1.6rem);
+    padding-top: 0.25em;
+  }
+  .cp-step-verb {
+    margin: 0;
+    font-weight: 800;
+    font-size: clamp(2.4rem, 6vw, 5rem);
+    line-height: 0.95;
+    letter-spacing: -0.025em;
+    text-transform: uppercase;
+  }
+  .cp-step-skill {
+    margin: 0.6rem 0 0;
+    font-weight: 300;
+    font-size: clamp(1.15rem, 2vw, 1.6rem);
+  }
+
+  .cp-step-body {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: clamp(1.5rem, 4vw, 4rem);
+  }
+  .cp-step-text p {
+    margin: 0 0 1.1rem;
+    max-width: 34rem;
+    font-size: clamp(1rem, 1.2vw, 1.1rem);
+    line-height: 1.7;
+  }
+  .cp-step-text p:last-child {
+    margin-bottom: 0;
+  }
+  .cp-step-side {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+  }
+  .cp-block-title {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    opacity: 0.6;
+  }
+  .cp-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cp-list li {
+    padding: 0.55rem 0;
+    border-bottom: 1px solid var(--cp-line);
+    font-size: 0.95rem;
+  }
+  .cp-list li:first-child {
+    border-top: 1px solid var(--cp-line);
+  }
+  .cp-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cp-tools li {
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--cp-line);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+  }
+
+  /* Attirer : les deux leviers côte à côte */
+  .cp-channels {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    margin-top: clamp(2rem, 4vw, 3rem);
+    background: var(--cp-line);
+    border: 1px solid var(--cp-line);
+  }
+  .cp-channel {
+    padding: clamp(1.5rem, 3vw, 2.25rem);
+    background: var(--bg-primary);
+  }
+  .cp-channel-audience {
+    margin: 0 0 0.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+  }
+  .cp-channel-name {
+    margin: 0 0 0.9rem;
+    font-weight: 700;
+    font-size: clamp(1.4rem, 2.4vw, 1.9rem);
+  }
+  .cp-channel-text {
+    margin: 0;
+    line-height: 1.7;
+  }
+
+  .cp-back {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.8rem 1.4rem;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.3s var(--ease-default), border-color 0.3s var(--ease-default), color 0.3s var(--ease-default);
+  }
+  .cp-back:hover,
+  .cp-back:focus-visible {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg-primary);
+  }
+
+  /* Apparition au défilement (classes posées par le script) */
+  .cp.has-reveal [data-cp-step] {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+  .cp.has-reveal [data-cp-step].is-visible {
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.8s var(--ease-default), transform 0.8s var(--ease-default);
+  }
+
+  /* ============ Appel à l'action ============ */
+  .cp-cta {
+    padding: clamp(5rem, 12vw, 9rem) var(--container-padding);
+    background: var(--bg-inverse);
+    color: var(--text-inverse);
+    text-align: center;
+  }
+  .cp-cta-title {
+    margin: 0 0 clamp(2rem, 4vw, 3rem);
+    font-weight: 800;
+    font-size: clamp(2.2rem, 6vw, 4.8rem);
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+  }
+  .cp-cta-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.9rem;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.3s var(--ease-default), border-color 0.3s var(--ease-default), color 0.3s var(--ease-default);
+  }
+  .cp-cta-link:hover,
+  .cp-cta-link:focus-visible {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--color-night);
+  }
+
+  /* ============ Tablette et mobile ============ */
   @media (max-width: 900px) {
-    .services-menu { display: none; }
-    .scroll-indicator { display: none; }
+    .cp-journey {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .cp-rail {
+      display: none;
+    }
+    .cp-step-body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 700px) {
+    .cp-map-steps {
+      grid-template-columns: minmax(0, 1fr);
+      border-top: 0;
+      border-left: 1px solid currentColor;
+      margin-left: 5px;
+    }
+    .cp-map-steps li::before {
+      left: -6px;
+      top: 1.1rem;
+    }
+    .cp-map-steps a {
+      padding: 0.6rem 0 0.9rem 1.4rem;
+    }
+    .cp-map-loop svg {
+      display: none;
+    }
+    .cp-map-loop span {
+      position: static;
+      transform: none;
+      display: inline-block;
+      padding: 0 0 0 1.4rem;
+      background: none;
+    }
+    .cp-map-loop span::before {
+      content: "↺ ";
+    }
+    .cp-channels {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>
