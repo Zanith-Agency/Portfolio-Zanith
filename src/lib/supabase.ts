@@ -33,6 +33,7 @@ export interface Project {
   gallery: string[] | null; // images de la section 04 (URLs)
   site_pages: string[] | null; // pages du site (fiche du plan des projets)
   site_type: string | null; // secteur du plan des projets (sinon category)
+  map_decor: string | null; // décor de la boutique dans le plan (cars, flowers, barber, construction, deco…)
 
   // Page d'accueil — fiche du projet actif dans la roue
   summary: string | null; // description courte (une phrase)

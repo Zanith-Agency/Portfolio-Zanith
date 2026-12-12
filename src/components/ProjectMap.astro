@@ -55,6 +55,7 @@ const shops = projects.map((project, index) => ({
   year: project.project_year,
   summary: project.summary,
   pages: clean(project.site_pages),
+  decor: (project.map_decor || "").trim().toLowerCase(),
   here: project.id === current.id,
   href: `/projets/${project.slug}`,
 }));
@@ -92,7 +93,7 @@ const pts = (list: [number, number, number][]) =>
   list.map(([x, y, z]) => P(x, y, z).map((v) => v.toFixed(1)).join(",")).join(" ");
 
 // Une boîte = 3 faces visibles (dessus, face avant +y, face droite +x)
-type Poly = { points: string; fill: string; cls?: string };
+type Poly = { points: string; fill: string; cls?: string; c?: [number, number, number] };
 function box(x: number, y: number, z: number, w: number, d: number, h: number, color: string, cls?: string): Poly[] {
   return [
     { points: pts([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]]), fill: darken(color, 0.22), cls },
@@ -213,47 +214,166 @@ const lotLayer: { polys: Poly[]; trees: Tree[]; side: Side; x: number }[] = lots
   return { polys, trees, side, x: lot.x };
 });
 
-// Mobilier d'une boutique, selon le type de site
-function furnish(kind: Furnish, x: number, y: number, w: number, d: number, color: string, open: "front" | "back"): Poly[] {
-  const out: Poly[] = [];
-  const wood = "#cfa77a";
-  const white = "#fbfaf7";
-  const inner = { x: x + WALL + 14, y: y + WALL + 14, w: w - 2 * WALL - 28, d: d - 2 * WALL - 28 };
-  if (kind === "shelves") {
-    for (let i = 0; i < 3; i++) {
-      const sy = inner.y + 8 + i * (inner.d / 3);
-      out.push(...box(inner.x + 10, sy, 0, inner.w * 0.62, 10, 20, white));
-      out.push(...box(inner.x + 10, sy, 20, inner.w * 0.62, 10, 3, lighten(color, 0.2)));
-    }
-    out.push(...box(inner.x + inner.w - 34, open === "front" ? inner.y + inner.d - 24 : inner.y + 4, 0, 34, 18, 15, wood));
-  } else if (kind === "desks") {
-    for (let r = 0; r < 2; r++) {
-      for (let c = 0; c < 2; c++) {
-        const dx = inner.x + 8 + c * (inner.w / 2);
-        const dy = inner.y + 12 + r * (inner.d / 2);
-        out.push(...box(dx, dy, 0, 52, 26, 13, wood));
-        out.push(...box(dx + 12, dy + 3, 13, 28, 3, 17, "#2b2b30"));
-        out.push(...box(dx + 18, dy + 34, 0, 14, 12, 9, lighten(color, 0.1)));
-      }
-    }
-  } else if (kind === "counter") {
-    const cy = open === "front" ? inner.y + inner.d * 0.55 : inner.y + inner.d * 0.2;
-    out.push(...box(inner.x + 10, cy, 0, inner.w * 0.55, 16, 16, white));
-    out.push(...box(inner.x + 10, cy, 16, inner.w * 0.55, 16, 2, lighten(color, 0.1)));
-    for (let i = 0; i < 3; i++) {
-      out.push(...box(inner.x + inner.w - 30, inner.y + 10 + i * 26, 0, 18, 16, 9, color));
-    }
-    out.push(...box(inner.x + 20, cy - 26, 0, 20, 14, 9, lighten(color, 0.3)));
-  } else {
-    const heights = [12, 22, 16];
-    heights.forEach((h, i) => {
-      const px = inner.x + 10 + i * (inner.w / 3);
-      out.push(...box(px, inner.y + inner.d * 0.4, 0, 30, 30, h, white));
-      out.push(...box(px + 9, inner.y + inner.d * 0.4 + 9, h, 12, 12, 8, lighten(color, i * 0.2)));
+// ---------- Décor des boutiques ----------
+// Chaque boutique est meublée avec des éléments de SON projet (des
+// voitures pour une location de véhicules, des fleurs pour un
+// fleuriste…). Le décor vient de la colonne Supabase `map_decor` ;
+// sans valeur, on retombe sur un mobilier selon le secteur.
+// Chaque élément est une liste de formes (polygones et ronds) ; les
+// éléments sont triés du fond vers l'avant avant d'être dessinés.
+type Item = { k: number; shapes: Poly[] };
+const item = (x: number, y: number, shapes: Poly[]): Item => ({ k: x * AY + y * BY, shapes });
+const ball = (x: number, y: number, z: number, r: number, color: string): Poly => {
+  const [cx, cy] = P(x, y, z);
+  return { points: "", c: [cx, cy, r], fill: color };
+};
+
+const WOOD = "#cfa77a";
+const DARK = "#2b2b30";
+const WHITE = "#fbfaf7";
+
+function car(x: number, y: number, color: string, glass = "#a9c4d6"): Item {
+  const s: Poly[] = [];
+  // roues (qui dépassent sur les côtés) puis carrosserie et habitacle
+  for (const [wx, wy] of [[8, -2], [40, -2], [8, 24], [40, 24]]) s.push(...box(x + wx, y + wy, 0, 9, 4, 8, DARK));
+  s.push(...box(x, y, 3, 56, 26, 10, color));
+  s.push(...box(x + 14, y + 3, 13, 28, 20, 9, glass));
+  s.push(...box(x + 16, y + 4, 22, 24, 18, 1.5, color));
+  s.push(...box(x + 55, y + 3, 6, 1.5, 5, 3, "#ffd66b"), ...box(x + 55, y + 18, 6, 1.5, 5, 3, "#ffd66b"));
+  return item(x + 28, y + 13, s);
+}
+function van(x: number, y: number): Item {
+  const s: Poly[] = [];
+  for (const [wx, wy] of [[8, -2], [46, -2], [8, 28], [46, 28]]) s.push(...box(x + wx, y + wy, 0, 10, 4, 9, DARK));
+  s.push(...box(x, y, 3, 48, 30, 28, "#f2f2f0"));
+  s.push(...box(x + 48, y, 3, 18, 30, 16, "#f2f2f0"));
+  s.push(...box(x + 50, y + 3, 12, 14, 24, 7, "#a9c4d6"));
+  s.push(...box(x + 4, y + 30, 14, 40, 0.5, 6, "#e0262b"));
+  return item(x + 33, y + 15, s);
+}
+function bucket(x: number, y: number, colors: string[]): Item {
+  const s: Poly[] = [...box(x, y, 0, 12, 12, 11, "#b8bcc2")];
+  s.push(ball(x + 6, y + 6, 15, 6, "#6f9a5d"));
+  colors.forEach((color, i) => s.push(ball(x + 3 + (i % 2) * 6, y + 3 + Math.floor(i / 2) * 6, 19 + (i % 3) * 2, 3.6, color)));
+  return item(x + 6, y + 6, s);
+}
+function plant(x: number, y: number, size = 1, pot = "#b4703f"): Item {
+  return item(x + 7, y + 7, [...box(x, y, 0, 14 * size, 14 * size, 12 * size, pot), ball(x + 7 * size, y + 7 * size, 24 * size, 11 * size, "#7fa86a"), ball(x + 4 * size, y + 5 * size, 30 * size, 6 * size, "#94bd7e")]);
+}
+function chair(x: number, y: number): Item {
+  return item(x + 9, y + 9, [
+    ...box(x + 5, y + 5, 0, 8, 8, 6, "#c9ccd1"),
+    ...box(x, y, 6, 18, 18, 6, DARK),
+    ...box(x, y, 12, 18, 4, 16, DARK),
+    ...box(x - 2, y + 4, 12, 2, 12, 5, "#c9ccd1"),
+    ...box(x + 18, y + 4, 12, 2, 12, 5, "#c9ccd1"),
+  ]);
+}
+
+function decorItems(kind: string, x: number, y: number, w: number, d: number, color: string, open: "front" | "back"): Item[] {
+  const i = { x: x + WALL + 10, y: y + WALL + 8, w: w - 2 * WALL - 20, d: d - 2 * WALL - 16 };
+  const near = open === "front" ? i.y + i.d - 22 : i.y + 4; // côté allée
+  const far = open === "front" ? i.y + 2 : i.y + i.d - 24; // côté fond
+  const out: Item[] = [];
+
+  if (kind === "cars") {
+    // agence de location : deux voitures, un utilitaire, le comptoir des clés
+    out.push(car(i.x + 4, far, "#e0262b"));
+    out.push(car(i.x + 70, far, WHITE));
+    out.push(van(i.x + 30, i.y + i.d * 0.42));
+    out.push(item(i.x + i.w - 20, near + 8, [...box(i.x + i.w - 36, near, 0, 34, 16, 15, WHITE), ...box(i.x + i.w - 36, near, 15, 34, 16, 2, "#e0262b")]));
+    out.push(item(i.x + 10, near + 8, [...box(i.x + 4, near + 2, 0.5, 40, 2, 0.5, WHITE), ...box(i.x + 4, near + 14, 0.5, 40, 2, 0.5, WHITE)]));
+  } else if (kind === "flowers") {
+    // fleuriste : seaux de fleurs, plantes en pot, table à bouquets, comptoir
+    const palettes = [["#e8a0a8", "#c69495", "#f6d6d9"], ["#c0392b", "#e74c3c", "#c0392b"], ["#ffffff", "#f6efe0", "#ffffff"], ["#f2c14e", "#f6d77f", "#f2c14e"], ["#b07cc6", "#d8b4e2", "#b07cc6"]];
+    palettes.forEach((p, n) => out.push(bucket(i.x + 6 + n * 18, far + 4, [...p, p[0]])));
+    out.push(plant(i.x + i.w - 22, far, 1.2));
+    out.push(plant(i.x + 4, i.y + i.d * 0.45, 0.9, "#e9dcc6"));
+    const ty = i.y + i.d * 0.42;
+    const table: Poly[] = [...box(i.x + 40, ty, 0, 60, 22, 14, WOOD)];
+    [["#e8a0a8", 50], ["#ffffff", 64], ["#c0392b", 78], ["#f2c14e", 90]].forEach(([c, dx]) => {
+      table.push(ball(i.x + (dx as number), ty + 10, 20, 5.5, "#6f9a5d"), ball(i.x + (dx as number) - 2, ty + 8, 24, 4.2, c as string), ball(i.x + (dx as number) + 2, ty + 12, 23, 3.8, c as string));
     });
-    out.push(...box(inner.x + 14, inner.y + inner.d - 18, 0, inner.w * 0.5, 12, 8, wood));
+    out.push(item(i.x + 70, ty + 11, table));
+    out.push(item(i.x + i.w - 26, near + 8, [...box(i.x + i.w - 46, near, 0, 44, 16, 15, "#f6f0eb"), ...box(i.x + i.w - 46, near, 15, 44, 16, 1.5, "#c69495"), ...box(i.x + i.w - 40, near + 4, 16.5, 16, 7, 5, "#d8b48a")]));
+  } else if (kind === "barber") {
+    // barbier : postes avec miroir, fauteuils, bac, banquette, enseigne
+    for (let n = 0; n < 3; n++) {
+      const sx = i.x + 8 + n * 46;
+      out.push(item(sx + 14, far + 2, [...box(sx, far, 0, 30, 10, 13, "#3a3432"), ...box(sx + 2, far, 13, 26, 2, 26, "#c9a24a"), ...box(sx + 4, far + 2, 15, 22, 0.6, 22, "#cfe3ee")]));
+      out.push(chair(sx + 6, open === "front" ? far + 18 : far - 26));
+    }
+    out.push(item(i.x + i.w - 18, i.y + i.d * 0.5, [...box(i.x + i.w - 26, i.y + i.d * 0.4, 0, 20, 26, 14, WHITE), ...box(i.x + i.w - 22, i.y + i.d * 0.4 + 4, 14, 12, 18, 3, "#9fb7c4")]));
+    out.push(item(i.x + 40, near + 8, [...box(i.x + 20, near, 0, 50, 14, 9, WOOD), ...box(i.x + 20, near, 9, 50, 14, 3, DARK)]));
+    const pole: Poly[] = [];
+    ["#c0392b", WHITE, "#2f5aa8", WHITE, "#c0392b", WHITE].forEach((c, n) => pole.push(...box(i.x + i.w - 8, near + 4, n * 6, 6, 6, 6, c)));
+    pole.push(ball(i.x + i.w - 5, near + 7, 40, 4, "#c9ccd1"));
+    out.push(item(i.x + i.w - 5, near + 7, pole));
+    out.push(plant(i.x + 2, near - 2, 0.8, DARK));
+  } else if (kind === "construction") {
+    // entrepreneur du bâtiment : établi, chaudière, radiateur, tuyaux, tableau électrique, échelle, matériaux
+    const wy = far;
+    out.push(item(i.x + 30, wy + 9, [...box(i.x + 4, wy, 0, 58, 18, 14, WOOD), ...box(i.x + 10, wy + 4, 14, 16, 9, 8, "#c0392b"), ...box(i.x + 32, wy + 6, 14, 12, 6, 4, "#f2c14e")]));
+    out.push(item(i.x + i.w - 12, wy + 8, [...box(i.x + i.w - 24, wy, 0, 22, 16, 38, "#f1f1ef"), ...box(i.x + i.w - 20, wy + 16, 22, 10, 0.6, 8, "#2b2b30")]));
+    const rad: Poly[] = [...box(i.x + 70, wy + 2, 4, 34, 6, 16, WHITE)];
+    for (let n = 0; n < 6; n++) rad.push(...box(i.x + 72 + n * 5.4, wy + 8, 5, 1.2, 0.4, 14, "#d7d7d3"));
+    out.push(item(i.x + 87, wy + 5, rad));
+    out.push(item(i.x + 60, wy, [...box(i.x + 4, wy - 2, 34, i.w - 30, 3, 3, "#c8794a"), ...box(i.x + i.w - 26, wy - 2, 18, 3, 3, 19, "#c8794a"), ...box(i.x + 66, wy - 2, 22, 14, 2, 18, "#9aa0a6"), ...box(i.x + 70, wy, 34, 6, 0.4, 4, "#f2c14e")]));
+    const lx = i.x + 18, ly = i.y + i.d * 0.5;
+    const ladder: Poly[] = [...box(lx, ly, 0, 2, 2, 42, "#9aa0a6"), ...box(lx + 16, ly, 0, 2, 2, 42, "#9aa0a6")];
+    for (let n = 1; n <= 4; n++) ladder.push(...box(lx, ly, n * 8.5, 18, 2, 1.6, "#9aa0a6"));
+    out.push(item(lx + 9, ly + 1, ladder));
+    const pallet: Poly[] = [...box(i.x + 70, ly - 4, 0, 34, 24, 4, WOOD)];
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) pallet.push(...box(i.x + 72 + c * 10.5, ly - 2 + r * 11, 4, 9.5, 10, 7, "#c4683c"));
+    pallet.push(...box(i.x + 77, ly + 1, 11, 9.5, 10, 7, "#c4683c"));
+    out.push(item(i.x + 87, ly + 8, pallet));
+    out.push(item(i.x + i.w - 20, near + 8, [...box(i.x + i.w - 24, near + 4, 0, 10, 10, 3, DARK), ...box(i.x + i.w - 22, near + 6, 3, 6, 6, 8, "#f07f24"), ...box(i.x + i.w - 22, near + 6, 7, 6, 6, 2, WHITE), ...box(i.x + i.w - 21, near + 7, 11, 4, 4, 4, "#f07f24")]));
+    out.push(item(i.x + 40, near + 8, [...box(i.x + 34, near + 2, 0, 22, 12, 10, "#2f5aa8"), ...box(i.x + 38, near + 5, 10, 14, 6, 2, DARK)]));
+  } else if (kind === "deco") {
+    // décoration : étagère d'objets, plateau en travertin, bougies, vases, cartons d'import, bureau
+    const sx = i.x + 6, sy = far;
+    const shelf: Poly[] = [];
+    for (let n = 0; n < 4; n++) shelf.push(...box(sx, sy, n * 13, 60, 14, 2, WOOD));
+    shelf.push(...box(sx, sy, 0, 2, 14, 41, WOOD), ...box(sx + 58, sy, 0, 2, 14, 41, WOOD));
+    [[6, 2, "#b4703f", 8], [20, 2, "#e9dcc6", 6], [36, 2, "#2c201a", 9], [10, 15, "#e9dcc6", 7], [28, 15, "#b4703f", 6], [44, 15, "#d9c6a5", 8], [8, 28, "#2c201a", 6], [26, 28, "#e9dcc6", 9], [44, 28, "#b4703f", 7]].forEach(([dx, dz, c, h]) =>
+      shelf.push(...box(sx + (dx as number), sy + 4, dz as number, 6, 6, h as number, c as string))
+    );
+    out.push(item(sx + 30, sy + 7, shelf));
+    const ty = i.y + i.d * 0.42;
+    const table: Poly[] = [...box(i.x + 76, ty, 0, 26, 26, 16, "#2c201a"), ...box(i.x + 79, ty + 3, 16, 20, 20, 2, "#e9dcc6")];
+    table.push(...box(i.x + 82, ty + 7, 18, 3, 3, 6, WHITE), ball(i.x + 83.5, ty + 8.5, 26, 1.6, "#f2a541"), ...box(i.x + 90, ty + 12, 18, 4, 4, 8, WHITE), ball(i.x + 92, ty + 14, 28, 1.8, "#f2a541"));
+    out.push(item(i.x + 89, ty + 13, table));
+    out.push(item(i.x + 120, ty + 8, [...box(i.x + 114, ty + 2, 0, 12, 12, 16, "#b4703f"), ...box(i.x + 117, ty + 5, 16, 6, 6, 6, "#b4703f"), ball(i.x + 120, ty + 8, 34, 8, "#e6d3b0")]));
+    const cartons: Poly[] = [...box(i.x + 4, near, 0, 24, 18, 14, "#c9a06a"), ...box(i.x + 28, near + 2, 0, 20, 16, 12, "#c9a06a"), ...box(i.x + 8, near + 2, 14, 18, 14, 11, "#d4ad78")];
+    cartons.push(...box(i.x + 4, near + 8, 14.2, 24, 2, 0.4, "#e8dcc2"));
+    out.push(item(i.x + 24, near + 9, cartons));
+    out.push(item(i.x + i.w - 22, near + 8, [...box(i.x + i.w - 40, near, 0, 36, 18, 14, WOOD), ...box(i.x + i.w - 30, near + 4, 14, 16, 2, 11, DARK), ...box(i.x + i.w - 31, near + 9, 14, 18, 8, 1, "#c9ccd1")]));
+  } else if (kind === "desks") {
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) {
+      const dx = i.x + 8 + c * (i.w / 2), dy = i.y + 12 + r * (i.d / 2);
+      out.push(item(dx + 26, dy + 13, [...box(dx, dy, 0, 52, 26, 13, WOOD), ...box(dx + 12, dy + 3, 13, 28, 3, 17, DARK), ...box(dx + 18, dy + 34, 0, 14, 12, 9, lighten(color, 0.1))]));
+    }
+  } else if (kind === "shelves") {
+    for (let n = 0; n < 3; n++) {
+      const sy = i.y + 8 + n * (i.d / 3);
+      out.push(item(i.x + 10 + i.w * 0.31, sy + 5, [...box(i.x + 10, sy, 0, i.w * 0.62, 10, 20, WHITE), ...box(i.x + 10, sy, 20, i.w * 0.62, 10, 3, lighten(color, 0.2))]));
+    }
+    out.push(item(i.x + i.w - 17, near + 9, box(i.x + i.w - 34, near, 0, 34, 18, 15, WOOD)));
+  } else if (kind === "counter") {
+    out.push(item(i.x + i.w * 0.3, i.y + i.d * 0.4, [...box(i.x + 10, i.y + i.d * 0.35, 0, i.w * 0.55, 16, 16, WHITE), ...box(i.x + 10, i.y + i.d * 0.35, 16, i.w * 0.55, 16, 2, lighten(color, 0.1))]));
+    for (let n = 0; n < 3; n++) out.push(item(i.x + i.w - 21, i.y + 18 + n * 26, box(i.x + i.w - 30, i.y + 10 + n * 26, 0, 18, 16, 9, color)));
+  } else {
+    [12, 22, 16].forEach((h, n) => {
+      const px = i.x + 10 + n * (i.w / 3);
+      out.push(item(px + 15, i.y + i.d * 0.4 + 15, [...box(px, i.y + i.d * 0.4, 0, 30, 30, h, WHITE), ...box(px + 9, i.y + i.d * 0.4 + 9, h, 12, 12, 8, lighten(color, n * 0.2))]));
+    });
+    out.push(item(i.x + 14 + i.w * 0.25, near + 6, box(i.x + 14, near, 0, i.w * 0.5, 12, 8, WOOD)));
   }
-  return out;
+  return out.sort((a, b) => a.k - b.k);
+}
+const DECORS = new Set(["cars", "flowers", "barber", "construction", "deco", "desks", "shelves", "counter", "displays"]);
+function furnish(kind: string, x: number, y: number, w: number, d: number, color: string, open: "front" | "back"): Poly[] {
+  return decorItems(kind, x, y, w, d, color, open).flatMap((it) => it.shapes);
 }
 
 // Bâtiments : sol, murs du fond et de gauche (pleins), cloisons,
@@ -284,7 +404,7 @@ const buildingLayers: BuildingDraw[] = buildings.map((b) => {
       shop,
       color,
       floor: plate(sx + (i === 0 ? WALL : 0), b.y + WALL, SHOP_W - (i === 0 ? WALL : 0), b.d - WALL, 3.2, tint, "pmap-shop-floor"),
-      furniture: furnish(b.sector.furnish, sx, b.y, SHOP_W, b.d, color, b.side === "back" ? "front" : "back"),
+      furniture: furnish(DECORS.has(shop.decor) ? shop.decor : b.sector.furnish, sx, b.y, SHOP_W, b.d, color, b.side === "back" ? "front" : "back"),
     };
   });
 
@@ -382,7 +502,9 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
           style={`--plan-w:${viewW.toFixed(0)}`}
           role="group"
           aria-label="Plan des projets Zanith"
+          data-pmap-svg
         >
+          <g id="pmap-scene">
           <!-- Sol, allée, passages -->
           {groundLayer.map((p) => <polygon points={p.points} fill={p.fill} />)}
           {walkMarks.map((p) => <polygon points={p.points} fill={p.fill} />)}
@@ -413,12 +535,12 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
                 s.shop.here ? (
                   <g class="pmap-shop is-here" data-pmap-store={s.shop.slug}>
                     <polygon points={s.floor.points} fill={s.floor.fill} class="pmap-shop-floor" style={`--hover:${lighten(s.color, 0.45)}`} />
-                    {s.furniture.map((p) => <polygon points={p.points} fill={p.fill} />)}
+                    {s.furniture.map((p) => (p.c ? <circle cx={p.c[0].toFixed(1)} cy={p.c[1].toFixed(1)} r={p.c[2]} fill={p.fill} /> : <polygon points={p.points} fill={p.fill} />))}
                   </g>
                 ) : (
                   <a class="pmap-shop" href={s.shop.href} data-pmap-store={s.shop.slug} data-pmap-link aria-label={`${s.shop.number} ${s.shop.title}, secteur ${s.shop.sector}`}>
                     <polygon points={s.floor.points} fill={s.floor.fill} class="pmap-shop-floor" style={`--hover:${lighten(s.color, 0.45)}`} />
-                    <g class="pmap-furniture">{s.furniture.map((p) => <polygon points={p.points} fill={p.fill} />)}</g>
+                    <g class="pmap-furniture">{s.furniture.map((p) => (p.c ? <circle cx={p.c[0].toFixed(1)} cy={p.c[1].toFixed(1)} r={p.c[2]} fill={p.fill} /> : <polygon points={p.points} fill={p.fill} />))}</g>
                   </a>
                 )
               )}
@@ -456,12 +578,12 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
                 s.shop.here ? (
                   <g class="pmap-shop is-here" data-pmap-store={s.shop.slug}>
                     <polygon points={s.floor.points} fill={s.floor.fill} class="pmap-shop-floor" style={`--hover:${lighten(s.color, 0.45)}`} />
-                    {s.furniture.map((p) => <polygon points={p.points} fill={p.fill} />)}
+                    {s.furniture.map((p) => (p.c ? <circle cx={p.c[0].toFixed(1)} cy={p.c[1].toFixed(1)} r={p.c[2]} fill={p.fill} /> : <polygon points={p.points} fill={p.fill} />))}
                   </g>
                 ) : (
                   <a class="pmap-shop" href={s.shop.href} data-pmap-store={s.shop.slug} data-pmap-link aria-label={`${s.shop.number} ${s.shop.title}, secteur ${s.shop.sector}`}>
                     <polygon points={s.floor.points} fill={s.floor.fill} class="pmap-shop-floor" style={`--hover:${lighten(s.color, 0.45)}`} />
-                    <g class="pmap-furniture">{s.furniture.map((p) => <polygon points={p.points} fill={p.fill} />)}</g>
+                    <g class="pmap-furniture">{s.furniture.map((p) => (p.c ? <circle cx={p.c[0].toFixed(1)} cy={p.c[1].toFixed(1)} r={p.c[2]} fill={p.fill} /> : <polygon points={p.points} fill={p.fill} />))}</g>
                   </a>
                 )
               )}
@@ -539,9 +661,79 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
               </g>
             </g>
           )}
+          </g>
         </svg>
       </div>
       <p class="pmap-swipe" aria-hidden="true">↔ Faites glisser la maquette</p>
+
+      <!-- Ouvrir le plan en plein écran -->
+      <button type="button" class="pmap-open" data-pmap-open>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+        <span>Explorer le plan</span>
+      </button>
+
+      <!-- Bulle d'information d'une boutique -->
+      <div class="pmap-bubble" data-pmap-bubble hidden>
+        <button type="button" class="pmap-bubble-close" data-pmap-bubble-close aria-label="Fermer">✕</button>
+        <p class="pmap-bubble-meta" data-pmap-bubble-meta></p>
+        <p class="pmap-bubble-title" data-pmap-bubble-title></p>
+        <p class="pmap-bubble-summary" data-pmap-bubble-summary></p>
+        <a class="pmap-bubble-link" href="#" data-pmap-bubble-link data-pmap-link>
+          <span data-pmap-bubble-label>Visiter le projet</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+
+      <!-- Plein écran : outils en plus (zoom, mini-carte, liste des projets) -->
+      <div class="pmap-full-ui" data-pmap-full-ui hidden>
+        <div class="pmap-full-top">
+          <p class="pmap-full-title">
+            Plan des projets
+            <span>Glissez pour vous déplacer · molette ou pincement pour zoomer</span>
+          </p>
+          <button type="button" class="pmap-full-close" data-pmap-close>Fermer <span aria-hidden="true">✕</span></button>
+        </div>
+
+        <div class="pmap-zoom" role="group" aria-label="Zoom">
+          <button type="button" data-pmap-zoom="in" aria-label="Zoomer">+</button>
+          <button type="button" data-pmap-zoom="out" aria-label="Dézoomer">−</button>
+          <button type="button" data-pmap-zoom="fit" aria-label="Vue d'ensemble">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+          </button>
+          {herePin && (
+            <button type="button" data-pmap-zoom="here" aria-label="Aller à « Vous êtes ici »">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /></svg>
+            </button>
+          )}
+        </div>
+
+        <div class="pmap-mini-wrap" aria-hidden="true">
+          <svg class="pmap-mini" data-pmap-mini viewBox={`${minX.toFixed(0)} ${minY.toFixed(0)} ${viewW.toFixed(0)} ${viewH.toFixed(0)}`}>
+            <use href="#pmap-scene" />
+            <rect class="pmap-mini-view" data-pmap-mini-view x="0" y="0" width="0" height="0" />
+          </svg>
+        </div>
+
+        <nav class="pmap-panel" aria-label="Projets du plan">
+          <p class="pmap-panel-title">Projets</p>
+          {sectors.map((sector) => (
+            <div class="pmap-panel-sector" style={`--sector:${sector.color}`}>
+              <p class="pmap-panel-name"><span class="pmap-swatch"></span>{sector.name}</p>
+              <ul>
+                {sector.shops.map((shop) => (
+                  <li>
+                    <button type="button" data-pmap-fly={shop.slug}>
+                      <span class="pmap-item-num">{shop.number}</span>
+                      {shop.title}
+                      {shop.here && <em>Vous êtes ici</em>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      </div>
     </div>
 
     <!-- ============ Légende + fiche ============ -->
@@ -688,9 +880,129 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
 
   /* ---------- Maquette : pleine largeur, posée sur la page ---------- */
   .pmap-board {
+    position: relative;
     max-width: 1680px;
     margin: clamp(1rem, 3vw, 2rem) auto 0;
     padding: 0 clamp(0.25rem, 2vw, 2rem);
+  }
+
+  /* Bouton « Explorer le plan » (ouvre le plein écran) */
+  .pmap-open {
+    position: absolute;
+    top: 0.5rem;
+    right: clamp(0.75rem, 3vw, 3rem);
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.65rem 1.1rem;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    background: var(--project-bg, var(--bg-primary));
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background-color 0.3s var(--ease-default), color 0.3s var(--ease-default), border-color 0.3s var(--ease-default);
+  }
+  .pmap-open svg,
+  .pmap-zoom svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .pmap-open:hover,
+  .pmap-open:focus-visible {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #ffffff;
+  }
+
+  /* Bulle d'information */
+  .pmap-bubble {
+    position: absolute;
+    z-index: 6;
+    left: 0;
+    top: 0;
+    width: min(17.5rem, calc(100vw - 2rem));
+    padding: 1rem 1.1rem 1.1rem;
+    border-radius: 14px;
+    background: var(--ink);
+    color: #ffffff;
+    box-shadow: 0 20px 40px -18px rgba(0, 0, 0, 0.55);
+    transform: translate(-50%, calc(-100% - 12px));
+    pointer-events: auto;
+  }
+  .pmap-bubble[hidden] {
+    display: none;
+  }
+  .pmap-bubble::after {
+    content: "";
+    position: absolute;
+    left: var(--arrow, 50%);
+    bottom: -7px;
+    width: 14px;
+    height: 14px;
+    background: var(--ink);
+    transform: translateX(-50%) rotate(45deg);
+  }
+  .pmap-bubble-close {
+    position: absolute;
+    top: 0.45rem;
+    right: 0.5rem;
+    padding: 0.3rem;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 0.8rem;
+    opacity: 0.6;
+    cursor: pointer;
+  }
+  .pmap-bubble-meta {
+    margin: 0 1.5rem 0.4rem 0;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--sector, var(--accent));
+  }
+  .pmap-bubble-title {
+    margin: 0 0 0.4rem;
+    font-weight: 800;
+    font-size: 1.25rem;
+    line-height: 1.05;
+    text-transform: uppercase;
+  }
+  .pmap-bubble-summary {
+    margin: 0 0 0.85rem;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    opacity: 0.8;
+  }
+  .pmap-bubble-summary:empty {
+    display: none;
+  }
+  .pmap-bubble-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 1rem;
+    border-radius: 999px;
+    background: #ffffff;
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 0.85rem;
+    text-decoration: none;
+  }
+  .pmap-bubble-link.is-disabled {
+    pointer-events: none;
+    background: transparent;
+    color: var(--color-orange);
+    padding-left: 0;
   }
 
   /* La maquette se construit à l'arrivée (classes posées par le script).
@@ -1082,6 +1394,10 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
       width: calc(var(--plan-w) * 0.7px);
       max-width: none;
     }
+    .pmap-open {
+      position: static;
+      margin: 0.9rem var(--container-padding) 0;
+    }
     .pmap-swipe {
       display: block;
       margin: 0.75rem 0 0;
@@ -1100,6 +1416,221 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
       padding-top: 1.5rem;
       border-left: 0;
       border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+    }
+  }
+  /* ============ Plein écran ============ */
+  .pmap-board.is-full {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    background: #f6f2ed;
+    color: var(--ink);
+  }
+  .pmap-board.is-full .pmap-scroll {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    touch-action: none;
+    cursor: grab;
+  }
+  .pmap-board.is-full .pmap-scroll.is-dragging {
+    cursor: grabbing;
+  }
+  .pmap-board.is-full .pmap-svg {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+  }
+  .pmap-board.is-full .pmap-open,
+  .pmap-board.is-full .pmap-swipe {
+    display: none;
+  }
+  /* En plein écran, la maquette est entièrement visible tout de suite */
+  .pmap-board.is-full .pmap-rise {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  /* (les enseignes gardent leur position : pas de transform ici) */
+  .pmap-board.is-full .pmap-fade {
+    opacity: 1 !important;
+  }
+  .pmap-full-ui[hidden] {
+    display: none;
+  }
+  .pmap-full-ui > * {
+    position: absolute;
+    z-index: 4;
+  }
+  .pmap-full-top {
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem clamp(1rem, 3vw, 2rem);
+    pointer-events: none;
+  }
+  .pmap-full-top > * {
+    pointer-events: auto;
+  }
+  .pmap-full-title {
+    margin: 0;
+    font-weight: 800;
+    font-size: 1.1rem;
+    text-transform: uppercase;
+  }
+  .pmap-full-title span {
+    display: block;
+    margin-top: 0.25rem;
+    font-family: var(--font-mono);
+    font-weight: 400;
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    opacity: 0.6;
+  }
+  .pmap-full-close {
+    padding: 0.65rem 1.1rem;
+    border: 1px solid var(--ink);
+    border-radius: 999px;
+    background: var(--ink);
+    color: #ffffff;
+    font: inherit;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .pmap-zoom {
+    right: clamp(1rem, 3vw, 2rem);
+    bottom: clamp(1rem, 3vw, 2rem);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.35);
+  }
+  .pmap-zoom button {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    border-bottom: 1px solid #ece6df;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: 1.3rem;
+    cursor: pointer;
+  }
+  .pmap-zoom button:last-child {
+    border-bottom: 0;
+  }
+  .pmap-zoom button:hover,
+  .pmap-zoom button:focus-visible {
+    background: #f3eee8;
+  }
+  .pmap-mini-wrap {
+    left: clamp(1rem, 3vw, 2rem);
+    bottom: clamp(1rem, 3vw, 2rem);
+    width: clamp(10rem, 18vw, 15rem);
+    padding: 0.4rem;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.35);
+  }
+  .pmap-mini {
+    display: block;
+    width: 100%;
+    height: auto;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .pmap-mini use {
+    pointer-events: none;
+  }
+  .pmap-mini-view {
+    fill: rgba(224, 85, 31, 0.12);
+    stroke: var(--color-orange);
+    stroke-width: 6;
+    vector-effect: non-scaling-stroke;
+  }
+  .pmap-panel {
+    top: 5.5rem;
+    left: clamp(1rem, 3vw, 2rem);
+    width: 14rem;
+    max-height: calc(100% - 16rem);
+    overflow-y: auto;
+    padding: 1rem;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.35);
+  }
+  .pmap-panel-title,
+  .pmap-panel-name {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .pmap-panel-title {
+    opacity: 0.6;
+  }
+  .pmap-panel-sector {
+    margin-top: 0.9rem;
+  }
+  .pmap-panel ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pmap-panel button {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.35rem 0.4rem;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    font-size: 0.92rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  .pmap-panel button:hover,
+  .pmap-panel button:focus-visible,
+  .pmap-panel button.is-active {
+    background: color-mix(in srgb, var(--sector) 18%, #ffffff);
+  }
+  .pmap-panel em {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-style: normal;
+    font-weight: 400;
+    font-size: 0.55rem;
+    text-transform: uppercase;
+    color: var(--color-orange);
+  }
+  @media (max-width: 700px) {
+    .pmap-panel {
+      display: none;
+    }
+    .pmap-full-title span {
+      display: none;
+    }
+    .pmap-mini-wrap {
+      width: 8.5rem;
     }
   }
 </style>
