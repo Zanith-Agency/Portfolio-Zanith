@@ -1,809 +1,327 @@
 ---
+// Page Contact — version de base (on l'enrichira ensuite).
+// À gauche : les coordonnées. À droite : le formulaire, envoyé à
+// /api/contact (src/pages/api/contact.ts), qui transmet le message par
+// email via Resend.
+// Interactions : src/scripts/contact-form.js
 import Layout from "../layouts/Layout.astro";
+
+const subjects = [
+  { value: "nouveau-site", label: "Nouveau site" },
+  { value: "refonte", label: "Refonte" },
+  { value: "campagne", label: "Campagne" },
+  { value: "autre", label: "Autre" },
+];
 ---
 
 <Layout title="Contact — Zanith" pageLabel="Contact">
-  <!--
-    Le toggle jour/nuit reste, mais n'a plus de texte caché à révéler :
-    il bascule maintenant le thème de TOUTE cette section (infos, carte,
-    book un rendez-vous) entre clair et sombre, via les custom
-    properties --bg-primary/--text-primary redéfinies plus bas. Le
-    contenu démarre directement sur "Contactez-Nous", pas de hero
-    séparé au-dessus.
-  -->
-  <section class="contact-page" data-theme="day">
-    <button
-      id="theme-toggle"
-      class="theme-toggle"
-      type="button"
-      aria-pressed="false"
-    >
-      <span class="theme-toggle-label">Jour</span>
-      <span class="theme-toggle-track" aria-hidden="true"></span>
-    </button>
+  <section class="ct" data-header-theme="light" aria-labelledby="ct-title">
+    <header class="ct-head">
+      <span class="ct-kicker">Contact</span>
+      <h1 class="ct-title" id="ct-title">Parlons de<br />votre projet.</h1>
+      <p class="ct-lead">
+        Un site à créer, à refaire, ou des campagnes à lancer ? Écrivez-moi quelques mots,
+        je reviens vers vous.
+      </p>
+    </header>
 
-    <section class="contact-info" aria-labelledby="contact-info-heading">
-      <h2 id="contact-info-heading" class="contact-info-title">Contactez-Nous</h2>
-
-      <div class="contact-info-grid">
-        <div class="contact-info-col">
-          <p class="contact-info-label">Écrivez-nous</p>
-          <a class="contact-info-value" href="mailto:contact@zanith.be">contact@zanith.be</a>
+    <div class="ct-grid">
+      <!-- Coordonnées -->
+      <aside class="ct-info" aria-label="Coordonnées">
+        <div class="ct-info-item">
+          <p class="ct-label">Email</p>
+          <a class="ct-value" href="mailto:contact@zanith.be">contact@zanith.be</a>
         </div>
-        <div class="contact-info-col">
-          <p class="contact-info-label">Bureau</p>
-          <p class="contact-info-value">Rue de Heembeek 267<br />1120 Bruxelles, Belgique</p>
+        <div class="ct-info-item">
+          <p class="ct-label">Téléphone</p>
+          <a class="ct-value" href="tel:+32488697108">+32 488 69 71 08</a>
         </div>
-        <div class="contact-info-col">
-          <p class="contact-info-label">Appelez-nous</p>
-          <a class="contact-info-value" href="tel:+32488697108">+32 488 69 71 08</a>
+        <div class="ct-info-item">
+          <p class="ct-label">Basé à</p>
+          <p class="ct-value">Bruxelles, Belgique</p>
         </div>
-      </div>
-    </section>
+      </aside>
 
-    <!--
-      Carte à gauche / "Book un rendez-vous" à droite, séparés par une
-      vague dessinée à partir du symbole ∞ de Zanith : la moitié
-      INFÉRIEURE de sa boucle gauche, suivie de la moitié SUPÉRIEURE de
-      sa boucle droite. Le contenu de gauche se cale au-dessus du
-      creux, celui de droite est centré sur la bosse.
-    -->
-    <section class="contact-split">
-      <svg class="contact-wave" viewBox="0 0 400 100" aria-hidden="true">
-        <path d="M0,50 A100,50 0 0 0 200,50 A100,50 0 0 1 400,50" />
-      </svg>
+      <!-- Formulaire -->
+      <form class="ct-form" data-contact-form novalidate>
+        <fieldset class="ct-subjects">
+          <legend class="ct-label">Votre besoin</legend>
+          <div class="ct-chips">
+            {subjects.map((subject, index) => (
+              <label class="ct-chip">
+                <input type="radio" name="subject" value={subject.value} checked={index === 0} />
+                <span>{subject.label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
 
-      <div class="contact-split-col contact-split-map">
-        <p class="contact-split-label">Où nous trouver</p>
+        <div class="ct-row">
+          <div class="ct-field">
+            <label class="ct-label" for="ct-name">Nom</label>
+            <input id="ct-name" name="name" type="text" autocomplete="name" maxlength="120" required />
+          </div>
+          <div class="ct-field">
+            <label class="ct-label" for="ct-email">Email</label>
+            <input id="ct-email" name="email" type="email" autocomplete="email" maxlength="200" required />
+          </div>
+        </div>
 
-        <!--
-          Illustration façon "carte stylisée" (traits fins, canal en
-          double trait, rond-point, bâtiments schématiques, points
-          d'intérêt réels du quartier) plutôt que la simple forme
-          géométrique précédente — même esprit que la référence, en
-          couleurs Zanith. Le cartouche reste toujours sombre (comme
-          sur la référence), quel que soit le thème jour/nuit de la
-          page, pour rester lisible dans les deux cas.
-        -->
-        <svg
-          class="brussels-map"
-          viewBox="0 0 400 400"
-          role="img"
-          aria-label="Illustration stylisée du quartier de Zanith, le long du canal à Neder-Over-Heembeek, Bruxelles."
-        >
-          <path d="M20,360 Q70,320 50,280 T100,200" class="map-terrain" />
-          <path d="M360,40 Q320,90 340,140 T300,230" class="map-terrain" />
-          <path d="M40,80 Q90,60 130,90 T210,70" class="map-terrain" />
+        <div class="ct-field">
+          <label class="ct-label" for="ct-message">Message</label>
+          <textarea id="ct-message" name="message" rows="6" maxlength="5000" required placeholder="Votre activité, ce dont vous avez besoin, vos délais…"></textarea>
+        </div>
 
-          <line x1="50" y1="230" x2="210" y2="370" class="map-line" />
-          <line x1="330" y1="60" x2="200" y2="340" class="map-line" />
+        <!-- Champ piège anti-robots : invisible pour les visiteurs -->
+        <div class="ct-trap" aria-hidden="true">
+          <label for="ct-website">Ne pas remplir</label>
+          <input id="ct-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+        </div>
 
-          <rect x="60" y="250" width="16" height="12" class="map-building" />
-          <rect x="90" y="280" width="12" height="16" class="map-building" />
-          <rect x="170" y="320" width="20" height="12" class="map-building" />
-          <rect x="300" y="310" width="14" height="18" class="map-building" />
-          <rect x="330" y="130" width="12" height="12" class="map-building" />
-          <rect x="210" y="60" width="18" height="12" class="map-building" />
-
-          <path
-            d="M30,30 Q160,95 235,165 T380,270"
-            class="map-line map-line--canal-outline"
-          />
-          <path
-            d="M38,22 Q166,85 241,153 T386,258"
-            class="map-line map-line--canal-outline"
-          />
-
-          <circle cx="318" cy="238" r="10" class="map-roundabout" />
-          <line x1="318" y1="220" x2="318" y2="256" class="map-line" />
-          <line x1="300" y1="238" x2="336" y2="238" class="map-line" />
-
-          <circle cx="140" cy="128" r="3.5" class="map-poi" />
-          <text x="150" y="124" class="map-poi-label">TOUR &amp; TAXIS</text>
-
-          <circle cx="80" cy="300" r="3.5" class="map-poi" />
-          <text x="90" y="296" class="map-poi-label">DOCKS BRUXSEL</text>
-
-          <circle cx="355" cy="285" r="3.5" class="map-poi" />
-          <text x="340" y="304" class="map-poi-label" text-anchor="end">PONT VAN PRAET</text>
-
-          <line x1="222" y1="178" x2="222" y2="200" class="map-pin-line" />
-          <circle cx="222" cy="204" r="6" class="map-pin-dot" />
-
-          <g class="map-pin-box">
-            <path d="M190,138 L254,138 L254,172 L230,172 L222,184 L214,172 L190,172 Z" />
-          </g>
-          <text x="222" y="152" text-anchor="middle" class="map-pin-title">ZANITH</text>
-          <text x="222" y="164" text-anchor="middle" class="map-pin-subtitle">Rue de Heembeek</text>
-        </svg>
-      </div>
-
-      <div class="contact-split-col contact-split-book">
-        <!--
-          Cercle "Book un rendez-vous" : anneau tracé au survol (pur
-          CSS, stroke-dashoffset) + léger effet d'inclinaison "assiette"
-          qui suit la souris, géré par book-cta-tilt.js.
-        -->
-        <button type="button" class="book-cta" data-open-book-call>
-          <svg class="book-cta-ring" viewBox="0 0 220 220" aria-hidden="true">
-            <circle class="book-cta-ring-track" cx="110" cy="110" r="104" />
-            <circle class="book-cta-ring-fill" cx="110" cy="110" r="104" />
-          </svg>
-          <span class="book-cta-label">Book un<br />rendez-vous</span>
-        </button>
-      </div>
-    </section>
+        <div class="ct-actions">
+          <button class="ct-submit" type="submit" data-contact-submit>
+            <span data-contact-submit-label>Envoyer</span>
+            <span aria-hidden="true">→</span>
+          </button>
+          <p class="ct-status" role="status" aria-live="polite" data-contact-status></p>
+        </div>
+      </form>
+    </div>
   </section>
 
-  <!--
-    Modale "Book un rendez-vous" : tombe depuis le haut à l'ouverture,
-    ressort par le bas à la fermeture (voir book-call-modal.js). Le
-    contenu interne (.contact-path) est exactement celui du formulaire
-    à 3 parcours déjà construit — seul son emballage change, pas sa
-    logique (contact-form.js n'a pas été touché).
-  -->
-  <div class="book-modal" data-book-modal aria-hidden="true">
-    <div class="book-modal-backdrop" data-book-modal-backdrop></div>
-    <div
-      class="book-modal-panel"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="contact-path-heading"
-    >
-      <button
-        type="button"
-        class="book-modal-close"
-        data-book-modal-close
-        aria-label="Fermer"
-      >
-        ✕
-      </button>
-
-      <div class="contact-path" data-contact-path>
-        <h2 id="contact-path-heading">Parlons de votre projet</h2>
-        <p class="contact-path-intro">
-          Choisissez ce qui correspond le mieux à votre situation — le
-          formulaire s'adapte en conséquence. Rien d'engageant, juste de
-          quoi démarrer la conversation du bon pied.
-        </p>
-
-        <div class="contact-path-options" role="group" aria-label="Type de projet">
-          <button type="button" class="contact-path-option" data-path="nouveau-site" aria-pressed="false">
-            <span class="contact-path-option-title">Nouveau site</span>
-            <span class="contact-path-option-desc">Vous n'avez pas encore de site.</span>
-          </button>
-          <button type="button" class="contact-path-option" data-path="refonte" aria-pressed="false">
-            <span class="contact-path-option-title">Refonte</span>
-            <span class="contact-path-option-desc">Votre site existe mais ne vous ressemble plus.</span>
-          </button>
-          <button type="button" class="contact-path-option" data-path="campagne" aria-pressed="false">
-            <span class="contact-path-option-title">Campagne</span>
-            <span class="contact-path-option-desc">Vous voulez plus de visibilité ou de clients.</span>
-          </button>
-        </div>
-
-        <!--
-          Un seul formulaire, dont les champs se révèlent/s'adaptent selon
-          l'option choisie (voir contact-form.js) : type_projet est posé en
-          hidden, le libellé de la question qualitative change de texte, et
-          le champ "lien du site actuel" n'apparaît que pour refonte/campagne.
-          Le détail fin des champs par option reste à affiner (TODO Nadir) —
-          ceci pose la structure, pas le contenu final.
-        -->
-        <form class="contact-path-form" data-contact-form hidden>
-          <input type="hidden" name="type_projet" />
-
-          <div class="contact-path-field">
-            <label for="contact-nom">Nom</label>
-            <input type="text" id="contact-nom" name="nom" required />
-          </div>
-
-          <div class="contact-path-field">
-            <label for="contact-email">Email</label>
-            <input type="email" id="contact-email" name="email" required />
-          </div>
-
-          <div class="contact-path-field" data-field="url" hidden>
-            <label for="contact-url">
-              Lien du site actuel <span class="contact-path-optional">(facultatif)</span>
-            </label>
-            <input type="url" id="contact-url" name="url" placeholder="https://" />
-          </div>
-
-          <div class="contact-path-field">
-            <label id="contact-question-label" for="contact-question"></label>
-            <textarea id="contact-question" name="message" rows="4"></textarea>
-          </div>
-
-          <button type="submit" class="contact-path-submit">Envoyer</button>
-          <p class="contact-path-status" role="status" aria-live="polite"></p>
-        </form>
-      </div>
-    </div>
-  </div>
-
   <script>
-    import { initContactReveal } from "../scripts/contact-reveal";
     import { initContactForm } from "../scripts/contact-form";
-    import { initBookCallModal } from "../scripts/book-call-modal";
-    import { initBookCtaTilt } from "../scripts/book-cta-tilt";
-    initContactReveal();
+    import { initHeaderTheme } from "../scripts/header-theme";
     initContactForm();
-    initBookCallModal();
-    initBookCtaTilt();
+    initHeaderTheme();
   </script>
 </Layout>
 
 <style>
-  .contact-page {
-    position: relative;
-  }
-
-  /* Le toggle ne masque/révèle plus rien : il bascule maintenant les
-     custom properties de thème sur toute la section. --text-primary
-     doit être redéfini ICI (pas seulement --bg-primary) pour que
-     `color` se recalcule à cet élément et que tous les descendants
-     sans couleur propre héritent la nouvelle valeur calculée. */
-  .contact-page[data-theme="night"] {
-    --bg-primary: var(--bg-inverse);
-    --text-primary: var(--text-inverse);
-    color: var(--text-primary);
-    transition: color 0.5s var(--ease-default);
-  }
-
-  /* Centré en haut, nettement plus visible qu'un simple petit lien —
-     pensé pour être le premier élément qu'on remarque sur la page. */
-  .theme-toggle {
-    all: unset;
-    position: absolute;
-    top: calc(80px + 1.75rem);
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    cursor: pointer;
-    font-family: var(--font-mono);
-    font-weight: 700;
-    font-size: 0.85rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-primary);
-  }
-
-  .contact-page[data-theme="night"] .theme-toggle {
-    color: var(--text-inverse);
-  }
-
-  /* Piste + bouton façon iOS : fond plein (gris au repos, accent une
-     fois activé) plutôt qu'un simple contour, bouton blanc toujours
-     opaque avec une légère ombre pour le détacher de la piste — c'est
-     ce contraste plein-fond/bouton-blanc qui donne le look "toggle
-     Apple", pas juste la forme en pilule. */
-  .theme-toggle-track {
-    width: 50px;
-    height: 30px;
-    border-radius: 999px;
-    position: relative;
-    flex-shrink: 0;
-    background: color-mix(in srgb, currentColor 22%, transparent);
-    transition: background-color 0.3s var(--ease-default);
-  }
-
-  .contact-page[data-theme="night"] .theme-toggle-track {
-    background: var(--accent);
-  }
-
-  .theme-toggle-track::after {
-    content: "";
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    background: #ffffff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-    transition: transform 0.3s var(--ease-default);
-  }
-
-  .contact-page[data-theme="night"] .theme-toggle-track::after {
-    transform: translateX(20px);
-  }
-
-  /* --- Section infos (Contactez-Nous + 3 colonnes) --- */
-  .contact-info {
-    background: var(--bg-primary);
-    /* Le padding-top doit dégager le toggle, maintenant positionné en
-       absolu juste au-dessus (voir .theme-toggle) : la page démarre
-       directement sur ce bloc, il n'y a plus de hero séparé pour lui
-       laisser de la place. */
-    padding: 10rem var(--container-padding) 4rem;
-  }
-
-  .contact-info-title {
-    text-align: center;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: -0.01em;
-    font-size: clamp(3rem, 11vw, 7rem);
-    margin: 0 0 4.5rem;
-  }
-
-  .contact-info-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 2.5rem;
-    max-width: 1100px;
+  .ct {
+    --ct-line: color-mix(in srgb, currentColor 18%, transparent);
+    max-width: 1240px;
     margin: 0 auto;
-    text-align: center;
+    padding: clamp(8rem, 18vh, 11rem) var(--container-padding) clamp(5rem, 10vw, 8rem);
   }
 
-  .contact-info-label {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    opacity: 0.55;
-    margin: 0 0 0.6rem;
-  }
-
-  .contact-info-value {
-    display: inline-block;
-    font-weight: 700;
-    font-size: 1rem;
-    line-height: 1.5;
-    text-decoration: none;
-  }
-
-  a.contact-info-value:hover {
-    color: var(--accent);
-  }
-
-  @media (max-width: 700px) {
-    .contact-info-grid {
-      grid-template-columns: 1fr;
-      gap: 2.5rem;
-    }
-  }
-
-  /* --- Section carte / book un rendez-vous, séparées par la vague ∞ --- */
-  .contact-split {
-    position: relative;
-    background: var(--bg-primary);
-    min-height: 52vh;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    overflow: hidden;
-  }
-
-  /* `.contact-split` n'a qu'un min-height (sa hauteur réelle dépend du
-     contenu des deux colonnes) : un height en % ne se résout pas de
-     façon fiable contre un ancêtre en hauteur "auto". On fixe donc la
-     taille de la vague avec aspect-ratio (calé sur le viewBox, 4/1)
-     plutôt qu'un pourcentage — et on la centre, plus large que haute,
-     pour rester un filet discret plutôt qu'un élément qui domine la
-     section. */
-  .contact-wave {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: min(85%, 1100px);
-    aspect-ratio: 400 / 100;
-    transform: translate(-50%, -50%);
-    pointer-events: none;
-  }
-
-  .contact-wave path {
-    fill: none;
-    stroke: var(--accent);
-    stroke-width: 2.5;
-    vector-effect: non-scaling-stroke;
-  }
-
-  .contact-split-col {
-    position: relative;
-    z-index: 1;
-    padding: 3rem var(--container-padding);
-    display: flex;
-    flex-direction: column;
-  }
-
-  /* Le creux de la vague est à gauche : le contenu s'appuie en haut,
-     au-dessus de lui. */
-  .contact-split-map {
-    justify-content: flex-start;
-    align-items: center;
-  }
-
-  /* La bosse de la vague est à droite : le cercle se centre sur elle,
-     dans les deux axes (il n'y a plus qu'un seul élément à poser,
-     contrairement à l'ancien bloc titre + texte + bouton). */
-  .contact-split-book {
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-  }
-
-  .contact-split-label {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    opacity: 0.55;
-    margin: 0 0 1.25rem;
-  }
-
-  .brussels-map {
-    width: min(100%, 360px);
-    height: auto;
-    overflow: visible;
-  }
-
-  /* --- Carte détaillée façon "plan topographique" --- */
-  .map-terrain {
-    fill: none;
-    stroke: color-mix(in srgb, var(--text-primary) 14%, transparent);
-    stroke-width: 1;
-  }
-
-  .map-line {
-    fill: none;
-    stroke: color-mix(in srgb, var(--text-primary) 22%, transparent);
-    stroke-width: 1;
-  }
-
-  /* Le canal est la voie principale du quartier : tracé en double
-     ligne (deux chemins presque parallèles) et plus contrasté que les
-     simples rues, pour se lire comme l'élément dominant de la carte. */
-  .map-line--canal-outline {
-    stroke: color-mix(in srgb, var(--text-primary) 55%, transparent);
-    stroke-width: 1.25;
-  }
-
-  .map-building {
-    fill: color-mix(in srgb, var(--text-primary) 10%, transparent);
-    stroke: none;
-  }
-
-  .map-roundabout {
-    fill: none;
-    stroke: color-mix(in srgb, var(--text-primary) 35%, transparent);
-    stroke-width: 1.25;
-  }
-
-  .map-poi {
-    fill: var(--accent);
-  }
-
-  .map-poi-label {
-    font-family: var(--font-mono);
-    font-size: 8px;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    fill: color-mix(in srgb, var(--text-primary) 70%, transparent);
-  }
-
-  .map-pin-line {
-    stroke: var(--accent);
-    stroke-width: 2;
-  }
-
-  .map-pin-dot {
-    fill: var(--accent);
-  }
-
-  /* Le cartouche reste TOUJOURS sombre, même en mode jour, pour rester
-     lisible exactement comme sur la référence — il ne suit pas le
-     thème jour/nuit du reste de la page. En mode nuit le fond de page
-     devient lui-même sombre : sans liseré, le cartouche s'y fondrait
-     complètement. Le contour couleur accent le détache dans les deux
-     thèmes. */
-  .map-pin-box path {
-    fill: var(--color-night);
-    stroke: var(--accent);
-    stroke-width: 1.25;
-  }
-
-  .map-pin-title {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    fill: var(--color-cream);
-  }
-
-  .map-pin-subtitle {
-    font-family: var(--font-mono);
-    font-size: 7.5px;
-    letter-spacing: 0.02em;
-    fill: color-mix(in srgb, var(--color-cream) 70%, transparent);
-  }
-
-  /* --- Cercle "Book un rendez-vous" --- */
-  .book-cta {
-    all: unset;
-    cursor: pointer;
-    position: relative;
-    width: clamp(180px, 18vw, 220px);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    will-change: transform;
-  }
-
-  .book-cta-ring {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-
-  .book-cta-ring-track {
-    fill: none;
-    stroke: color-mix(in srgb, var(--text-primary) 20%, transparent);
-    stroke-width: 1.5;
-  }
-
-  /* Anneau tracé au survol : stroke-dasharray = circonférence du
-     cercle (2 × π × 104, rayon du SVG ci-dessus), donc dashoffset à 0
-     le fait paraître entièrement rempli. Rotation à -90deg pour que le
-     tracé démarre en haut plutôt qu'à droite. */
-  .book-cta-ring-fill {
-    fill: none;
-    stroke: var(--accent);
-    stroke-width: 2.5;
-    stroke-linecap: round;
-    stroke-dasharray: 654;
-    stroke-dashoffset: 654;
-    transform-origin: 50% 50%;
-    transform: rotate(-90deg);
-    transition: stroke-dashoffset 0.6s var(--ease-default);
-  }
-
-  .book-cta:hover .book-cta-ring-fill,
-  .book-cta:focus-visible .book-cta-ring-fill {
-    stroke-dashoffset: 0;
-  }
-
-  .book-cta-label {
-    position: relative;
-    z-index: 1;
-    font-weight: 700;
-    font-size: 1rem;
-    line-height: 1.4;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-  }
-
-  @media (prefers-reduced-motion: reduce), (hover: none) {
-    .book-cta-ring-fill {
-      transition: none;
-    }
-  }
-
-  /* Sous 900px, deux colonnes + vague en fond n'ont plus la place de
-     respirer : on repasse en pile simple, sans la vague décorative
-     (elle perd son sens sans les deux blocs côte à côte). */
-  @media (max-width: 900px) {
-    .contact-split {
-      grid-template-columns: 1fr;
-      min-height: 0;
-    }
-
-    .contact-wave {
-      display: none;
-    }
-
-    .contact-split-map,
-    .contact-split-book {
-      align-items: center;
-      text-align: center;
-      padding: 3rem var(--container-padding);
-    }
-  }
-
-  /* --- Modale "Book un rendez-vous" : tombe du haut, ressort par le
-     bas (l'animation elle-même est gérée en JS via GSAP, voir
-     book-call-modal.js — ceci ne pose que l'état de base). --- */
-  .book-modal {
-    position: fixed;
-    inset: 0;
-    z-index: 200;
-    display: flex;
-    justify-content: center;
-    visibility: hidden;
-    pointer-events: none;
-  }
-
-  .book-modal.is-open {
-    visibility: visible;
-    pointer-events: auto;
-  }
-
-  .book-modal-backdrop {
-    position: absolute;
-    inset: 0;
-    background: rgba(8, 8, 14, 0.55);
-    opacity: 0;
-    transition: opacity 0.3s var(--ease-default);
-  }
-
-  .book-modal.is-open .book-modal-backdrop {
-    opacity: 1;
-  }
-
-  .book-modal-panel {
-    position: relative;
-    margin-top: 80px;
-    width: min(640px, calc(100% - 2 * var(--container-padding)));
-    max-height: calc(100vh - 80px - 3rem);
-    overflow-y: auto;
-    background: var(--bg-primary);
-    border-radius: 0 0 16px 16px;
-    padding: 3rem var(--container-padding) 2.5rem;
-    box-shadow: 0 20px 50px rgba(8, 8, 14, 0.35);
-  }
-
-  .book-modal-close {
-    all: unset;
-    cursor: pointer;
-    position: absolute;
-    top: 1.25rem;
-    right: 1.25rem;
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid rgba(8, 8, 14, 0.2);
-    border-radius: 50%;
-    font-size: 0.85rem;
-  }
-
-  .book-modal-close:hover {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-
-  .contact-path h2 {
-    font-size: clamp(1.75rem, 4vw, 2.75rem);
-    margin: 0 0 1rem;
-    text-align: center;
-  }
-
-  .contact-path-intro {
-    text-align: center;
-    opacity: 0.75;
-    line-height: 1.6;
-    max-width: 480px;
-    margin: 0 auto 2.5rem;
-  }
-
-  .contact-path-options {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1rem;
-    margin-bottom: 2.5rem;
-  }
-
-  .contact-path-option {
-    all: unset;
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    padding: 1.25rem 1rem;
-    border: 1px solid rgba(8, 8, 14, 0.15);
-    border-radius: 8px;
-    text-align: left;
-    transition: border-color 0.3s var(--ease-default), background-color 0.3s var(--ease-default);
-  }
-
-  .contact-path-option:hover {
-    border-color: var(--accent);
-  }
-
-  .contact-path-option.is-selected {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 10%, transparent);
-  }
-
-  .contact-path-option-title {
-    font-weight: 700;
-  }
-
-  .contact-path-option-desc {
-    font-size: 0.85rem;
-    opacity: 0.7;
-    line-height: 1.4;
-  }
-
-  .contact-path-form {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-  }
-
-  .contact-path-field {
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
-  }
-
-  /* Bug trouvé en testant la modale : [hidden] et .contact-path-form
-     ont la même spécificité (0,1,0) côté sélecteur, donc en cascade
-     c'est la règle "display: flex" ci-dessus qui l'emportait sur le
-     [hidden] du navigateur — le formulaire (et le champ "lien du site
-     actuel") restaient visibles en permanence au lieu de n'apparaître
-     qu'après le choix d'un parcours. Ces deux règles, plus précises,
-     rétablissent le comportement voulu. */
-  .contact-path-form[hidden],
-  .contact-path-field[hidden] {
-    display: none;
-  }
-
-  .contact-path-field label {
+  .ct-kicker,
+  .ct-label {
+    display: block;
     font-family: var(--font-mono);
     font-size: 0.7rem;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
-    opacity: 0.7;
+    letter-spacing: 0.12em;
+  }
+  .ct-kicker {
+    margin-bottom: 1rem;
+    color: var(--accent);
+  }
+  .ct-title {
+    margin: 0;
+    font-weight: 800;
+    font-size: clamp(2.6rem, 7.2vw, 6.4rem);
+    line-height: 0.95;
+    letter-spacing: -0.025em;
+    text-transform: uppercase;
+  }
+  .ct-lead {
+    max-width: 34rem;
+    margin: clamp(1.5rem, 3vw, 2.25rem) 0 0;
+    font-weight: 300;
+    font-size: clamp(1rem, 1.3vw, 1.2rem);
+    line-height: 1.65;
   }
 
-  .contact-path-optional {
-    text-transform: none;
-    letter-spacing: 0;
-    opacity: 0.7;
+  .ct-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: clamp(2.5rem, 6vw, 6rem);
+    margin-top: clamp(3rem, 7vw, 5rem);
+    padding-top: clamp(2rem, 4vw, 3rem);
+    border-top: 1px solid var(--ct-line);
   }
 
-  .contact-path-field input,
-  .contact-path-field textarea {
-    font: inherit;
-    font-family: var(--font-display);
-    padding: 0.7rem 0.85rem;
-    border: 1px solid rgba(8, 8, 14, 0.2);
-    border-radius: 4px;
-    background: #fff;
-    color: var(--text-primary);
-    resize: vertical;
+  /* Coordonnées */
+  .ct-info {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+  }
+  .ct-info .ct-label {
+    margin: 0 0 0.45rem;
+    opacity: 0.6;
+  }
+  .ct-value {
+    margin: 0;
+    font-size: clamp(1.1rem, 1.6vw, 1.35rem);
+    font-weight: 500;
+    color: inherit;
+    text-decoration: none;
+  }
+  a.ct-value {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+    transition: background-size 0.35s var(--ease-default), color 0.3s var(--ease-default);
+  }
+  a.ct-value:hover,
+  a.ct-value:focus-visible {
+    color: var(--accent);
+    background-size: 100% 1px;
   }
 
-  .contact-path-field input:focus,
-  .contact-path-field textarea:focus {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
+  /* Formulaire */
+  .ct-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
   }
-
-  .contact-path-submit {
-    all: unset;
+  .ct-subjects {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .ct-subjects legend {
+    margin-bottom: 0.8rem;
+    padding: 0;
+    opacity: 0.6;
+  }
+  .ct-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .ct-chip {
+    position: relative;
     cursor: pointer;
-    align-self: flex-start;
-    padding: 0.75rem 1.75rem;
+  }
+  .ct-chip input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .ct-chip span {
+    display: inline-block;
+    padding: 0.6rem 1.15rem;
+    border: 1px solid var(--ct-line);
     border-radius: 999px;
+    font-size: 0.92rem;
+    transition: background-color 0.3s var(--ease-default), border-color 0.3s var(--ease-default), color 0.3s var(--ease-default);
+  }
+  .ct-chip:hover span {
+    border-color: currentColor;
+  }
+  .ct-chip input:checked + span {
+    background: var(--text-primary);
+    border-color: var(--text-primary);
+    color: var(--bg-primary);
+  }
+  .ct-chip input:focus-visible + span {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .ct-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.75rem;
+  }
+  .ct-field .ct-label {
+    margin-bottom: 0.5rem;
+    opacity: 0.6;
+  }
+  .ct-field input,
+  .ct-field textarea {
+    width: 100%;
+    padding: 0.7rem 0;
+    border: 0;
+    border-bottom: 1px solid var(--ct-line);
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 1.05rem;
+    transition: border-color 0.3s var(--ease-default);
+  }
+  .ct-field textarea {
+    resize: vertical;
+    min-height: 8rem;
+    line-height: 1.6;
+  }
+  .ct-field input:focus,
+  .ct-field textarea:focus {
+    outline: none;
+    border-bottom-color: var(--accent);
+  }
+  .ct-field input[aria-invalid="true"],
+  .ct-field textarea[aria-invalid="true"] {
+    border-bottom-color: var(--color-orange);
+  }
+  .ct-field textarea::placeholder {
+    color: inherit;
+    opacity: 0.4;
+  }
+
+  .ct-trap {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .ct-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+  }
+  .ct-submit {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.9rem;
+    border: 1px solid var(--text-primary);
+    border-radius: 999px;
+    background: var(--text-primary);
+    color: var(--bg-primary);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.3s var(--ease-default), border-color 0.3s var(--ease-default), opacity 0.3s var(--ease-default);
+  }
+  .ct-submit:hover,
+  .ct-submit:focus-visible {
     background: var(--accent);
-    color: var(--color-cream);
-    font-weight: 700;
-    font-size: 0.9rem;
-    transition: transform 0.2s var(--ease-default);
+    border-color: var(--accent);
+  }
+  .ct-submit:disabled {
+    opacity: 0.55;
+    cursor: wait;
+  }
+  .ct-status {
+    margin: 0;
+    font-size: 0.95rem;
+  }
+  .ct-status.is-error {
+    color: var(--color-orange);
+  }
+  .ct-status.is-success {
+    color: var(--accent);
   }
 
-  .contact-path-submit:hover {
-    transform: translateY(-2px);
+  @media (max-width: 900px) {
+    .ct-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ct-info {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 1.5rem 2.5rem;
+    }
   }
-
-  .contact-path-status {
-    font-size: 0.85rem;
-    opacity: 0.8;
-    min-height: 1.2em;
-  }
-
-  @media (max-width: 640px) {
-    .contact-path-options {
-      grid-template-columns: 1fr;
+  @media (max-width: 560px) {
+    .ct-row {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>
