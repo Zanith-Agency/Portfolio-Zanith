@@ -427,6 +427,13 @@ export function initProjectMap() {
       } else if (action === "here") {
         const current = root.querySelector(".pmap-item.is-here")?.dataset.pmapStore;
         if (current) flyToShop(current);
+        else if (here) {
+          // pas de projet affiché : le repère est à l'entrée
+          const b = here.getBBox();
+          const w = home.w / 3;
+          const h = (w / home.w) * home.h;
+          flyTo({ x: b.x + b.width / 2 - w * 0.3, y: b.y + b.height / 2 - h / 2, w, h });
+        }
       }
     });
   });

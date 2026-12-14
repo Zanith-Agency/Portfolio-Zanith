@@ -11,7 +11,7 @@ import KararraExtras from "../../components/projects/KararraExtras.astro";
 import ItechnixExtras from "../../components/projects/ItechnixExtras.astro";
 import FlexyRentExtras from "../../components/projects/FlexyRentExtras.astro";
 import DayfleurExtras from "../../components/projects/DayfleurExtras.astro";
-import ProjectMap from "../../components/ProjectMap.astro";
+import ProjectNext from "../../components/ProjectNext.astro";
 import { getProjectBySlug, getProjects } from "../../lib/supabase";
 
 export const prerender = false;
@@ -179,7 +179,7 @@ const sections = [
     <!-- PARTIE 2 — L'étude de cas -->
     <div class="project-body" data-header-theme={bodyIsDark ? "dark" : "light"}>
       <div class="project-body-inner">
-        <a href="/" class="project-back">← Retour aux projets</a>
+        <a href="/projets" class="project-back">← Tous les projets</a>
 
         {sections.map((section) => (
           <section class={`case-section case-section--${section.id}`} aria-labelledby={`case-${section.id}`}>
@@ -227,7 +227,7 @@ const sections = [
     </div>
 
     <!-- Navigation entre projets : le plan des projets -->
-    <ProjectMap projects={projects} current={project} theme={bodyIsDark ? "dark" : "light"} />
+    <ProjectNext projects={projects} current={project} />
   </div>
 </Layout>
 

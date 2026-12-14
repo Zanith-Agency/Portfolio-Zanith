@@ -26,12 +26,20 @@ import type { Project } from "../lib/supabase";
 
 interface Props {
   projects: Project[];
-  current: Project;
-  // fond de la page projet (pour la couleur du header)
+  // projet affiché (repère « Vous êtes ici » devant sa boutique) ; sans
+  // projet (page Projets), le repère est à l'entrée
+  current?: Project | null;
+  // fond de la page (pour la couleur du header)
   theme?: "dark" | "light";
+  // full : la map complète (page Projets) ;
+  // preview : la maquette seule, sans interaction (fin des pages projets)
+  variant?: "full" | "preview";
+  // en-tête « Plan des projets » au-dessus de la maquette
+  showHead?: boolean;
 }
 
-const { projects, current, theme = "light" } = Astro.props;
+const { projects, current = null, theme = "light", variant = "full", showHead = true } = Astro.props;
+const full = variant === "full";
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 const clean = (list: string[] | null | undefined) => (list ?? []).map((s) => s.trim()).filter(Boolean);
@@ -56,7 +64,7 @@ const shops = projects.map((project, index) => ({
   summary: project.summary,
   pages: clean(project.site_pages),
   decor: (project.map_decor || "").trim().toLowerCase(),
-  here: project.id === current.id,
+  here: Boolean(current) && project.id === current?.id,
   href: `/projets/${project.slug}`,
 }));
 
@@ -82,8 +90,9 @@ const sectors = sectorNames.map((name, index) => ({
 const colorOf = (shop: (typeof shops)[number]) =>
   sectors.find((sector) => sector.shops.includes(shop))?.color ?? PALETTE[0];
 
-const currentIndex = Math.max(0, shops.findIndex((shop) => shop.here));
-const initial = shops.length > 1 ? shops[(currentIndex + 1) % shops.length] : shops[currentIndex];
+const currentIndex = shops.findIndex((shop) => shop.here);
+// fiche affichée au départ : le projet suivant (ou le premier sur la page Projets)
+const initial = currentIndex < 0 ? shops[0] : shops[(currentIndex + 1) % shops.length];
 
 // ---------- Projection ----------
 // x part vers la droite en descendant doucement, y vers le bas à gauche
@@ -455,6 +464,11 @@ if (hereBuilding) {
   const [baseX, baseY] = P(wx, wy, 0);
   const [x, y] = P(wx, wy, 46);
   herePin = { x, y, baseX, baseY };
+} else {
+  // pas de projet affiché : on est à l'entrée du centre
+  const [baseX, baseY] = P(52, walkY + WALK / 2, 0);
+  const [x, y] = P(52, walkY + WALK / 2, 46);
+  herePin = { x, y, baseX, baseY };
 }
 
 // Rose des vents et cartouche dans les coins vides
@@ -481,7 +495,15 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
 ---
 
 {shops.length > 1 && (
-  <section class="pmap" data-pmap data-initial={initial.slug} data-header-theme={theme} aria-labelledby="pmap-title">
+  <section
+    class:list={["pmap", `pmap--${variant}`]}
+    data-pmap={full ? "" : undefined}
+    data-initial={initial.slug}
+    data-header-theme={full ? theme : undefined}
+    aria-labelledby={full && showHead ? "pmap-title" : undefined}
+    aria-label={full && showHead ? undefined : "Plan des projets"}
+  >
+    {full && showHead && (
     <div class="pmap-head">
       <div>
         <span class="pmap-kicker">Plan des projets</span>
@@ -492,6 +514,7 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
         Survolez une boutique pour la découvrir, entrez pour la visiter.
       </p>
     </div>
+    )}
 
     <!-- ============ La maquette ============ -->
     <div class="pmap-board">
@@ -500,8 +523,9 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
           class="pmap-svg"
           viewBox={`${minX.toFixed(0)} ${minY.toFixed(0)} ${viewW.toFixed(0)} ${viewH.toFixed(0)}`}
           style={`--plan-w:${viewW.toFixed(0)}`}
-          role="group"
-          aria-label="Plan des projets Zanith"
+          role={full ? "group" : undefined}
+          aria-label={full ? "Plan des projets Zanith" : undefined}
+          aria-hidden={full ? undefined : "true"}
           data-pmap-svg
         >
           <g id="pmap-scene">
@@ -532,7 +556,7 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
             <g class="pmap-building pmap-rise" style={rise(b.x)}>
               {b.under.map((p) => <polygon points={p.points} fill={p.fill} class={p.cls} />)}
               {b.shops.map((s) =>
-                s.shop.here ? (
+                s.shop.here || !full ? (
                   <g class="pmap-shop is-here" data-pmap-store={s.shop.slug}>
                     <polygon points={s.floor.points} fill={s.floor.fill} class="pmap-shop-floor" style={`--hover:${lighten(s.color, 0.45)}`} />
                     {s.furniture.map((p) => (p.c ? <circle cx={p.c[0].toFixed(1)} cy={p.c[1].toFixed(1)} r={p.c[2]} fill={p.fill} /> : <polygon points={p.points} fill={p.fill} />))}
@@ -575,7 +599,7 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
             <g class="pmap-building pmap-rise" style={rise(b.x)}>
               {b.under.map((p) => <polygon points={p.points} fill={p.fill} class={p.cls} />)}
               {b.shops.map((s) =>
-                s.shop.here ? (
+                s.shop.here || !full ? (
                   <g class="pmap-shop is-here" data-pmap-store={s.shop.slug}>
                     <polygon points={s.floor.points} fill={s.floor.fill} class="pmap-shop-floor" style={`--hover:${lighten(s.color, 0.45)}`} />
                     {s.furniture.map((p) => (p.c ? <circle cx={p.c[0].toFixed(1)} cy={p.c[1].toFixed(1)} r={p.c[2]} fill={p.fill} /> : <polygon points={p.points} fill={p.fill} />))}
@@ -592,7 +616,7 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
           ))}
 
           <!-- Terrain libre → contact -->
-          <a class="pmap-vacant pmap-rise" style={rise(vacant.x)} href="/contact" aria-label="Terrain disponible : votre projet ici ? Nous contacter">
+          <a class="pmap-vacant pmap-rise" style={rise(vacant.x)} href={full ? "/contact" : undefined} aria-label={full ? "Terrain disponible : votre projet ici ? Nous contacter" : undefined}>
             {vacantPolys.map((p) => <polygon points={p.points} fill={p.fill} class={p.cls} />)}
             <line class="pmap-vacant-post" x1={vacantPost[0][0]} y1={vacantPost[0][1]} x2={vacantPost[1][0]} y2={vacantPost[1][1]} />
             <g transform={`translate(${vacantSign[0].toFixed(1)}, ${vacantSign[1].toFixed(1)})`}>
@@ -621,7 +645,7 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
                 <text class="pmap-tag-name" x={-sign.w / 2 + 31} y="0" dominant-baseline="central">{sign.shop.title}</text>
               </g>
             );
-            return sign.shop.here ? (
+            return sign.shop.here || !full ? (
               <g class="pmap-shop-sign pmap-fade is-here" style={riseScreen(sign.x)} data-pmap-store={sign.shop.slug} transform={`translate(${sign.x.toFixed(1)}, ${sign.y.toFixed(1)})`} aria-hidden="true">
                 {inner}
               </g>
@@ -664,6 +688,7 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
           </g>
         </svg>
       </div>
+      {full && (<>
       <p class="pmap-swipe" aria-hidden="true">↔ Faites glisser la maquette</p>
 
       <!-- Ouvrir le plan en plein écran -->
@@ -734,8 +759,10 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
           ))}
         </nav>
       </div>
+      </>)}
     </div>
 
+    {full && (<>
     <!-- ============ Légende + fiche ============ -->
     <div class="pmap-directory">
       <div class="pmap-legend">
@@ -805,6 +832,7 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
         </a>
       </div>
     </div>
+    </>)}
   </section>
 )}
 
@@ -1632,5 +1660,29 @@ const metaOf = (shop: (typeof shops)[number]) => [`N° ${shop.number}`, shop.sec
     .pmap-mini-wrap {
       width: 8.5rem;
     }
+  }
+
+  /* ============ Aperçu (fin des pages projets) ============
+     La maquette seule, sans interaction, à la largeur de son conteneur. */
+  .pmap--preview {
+    padding: 0;
+    background: none;
+    color: inherit;
+  }
+  .pmap--preview .pmap-board {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+  .pmap--preview .pmap-scroll {
+    overflow: visible;
+  }
+  .pmap--preview .pmap-svg {
+    width: 100% !important;
+  }
+  /* le cartouche et la rose des vents sont hors de la dalle : inutiles ici */
+  .pmap--preview .pmap-cartouche,
+  .pmap--preview .pmap-north {
+    display: none;
   }
 </style>

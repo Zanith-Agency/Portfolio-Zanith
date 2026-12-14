@@ -8,12 +8,14 @@ const { startInIntro = false, variant = "light", pageLabel } = Astro.props;
 const teeth = Array.from({ length: 12 });
 
 const navItems = [
-  { label: "Travail", href: "/" },
+  { label: "Travail", href: "/projets" },
   { label: "Compétences", href: "/competences" },
   { label: "Contact", href: "/contact" },
 ];
 // Le menu n'affiche jamais la page sur laquelle on se trouve déjà.
 const menuItems = navItems.filter((item) => item.label !== pageLabel);
+// Menu plein écran : toutes les pages, accueil compris
+const panelItems = [{ label: "Accueil", href: "/" }, ...navItems];
 // Pendant l'intro seulement : l'item courant reste temporairement dans
 // le menu (tout le monde y est au chargement), avant de basculer vers
 // le centre à la fin de l'animation (voir intro.js).
@@ -75,7 +77,7 @@ const introExtraItem = startInIntro ? navItems.find((item) => item.label === pag
   -->
   <div class="mobile-menu" id="mobile-menu" aria-hidden="true">
     <nav class="mobile-menu-nav" aria-label="Navigation principale (menu plein écran)">
-      {navItems.map((item, index) => (
+      {panelItems.map((item, index) => (
         <a
           href={item.href}
           class="mobile-menu-link"
@@ -88,7 +90,7 @@ const introExtraItem = startInIntro ? navItems.find((item) => item.label === pag
         </a>
       ))}
     </nav>
-    <div class="mobile-menu-footer" style={`--i: ${navItems.length}`}>
+    <div class="mobile-menu-footer" style={`--i: ${panelItems.length}`}>
       <a href="mailto:contact@zanith.be" tabindex="-1">contact@zanith.be</a>
       <span>Bruxelles</span>
     </div>

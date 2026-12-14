@@ -31,7 +31,7 @@ const spotlightData = projects.map((project) => ({
 const spotlightJson = JSON.stringify(spotlightData).replace(/</g, "\\u003c");
 ---
 
-<Layout title="Zanith — Nadir Gherich" isHome headerVariant="dark" pageLabel="Travail">
+<Layout title="Zanith — Nadir Gherich" isHome headerVariant="dark" pageLabel="Accueil">
   <!-- Toute la page monte ensemble à la fin de l'intro (intro.js) -->
   <div class="home" data-reveal-after-intro>
     <!-- ============ Hero ============ -->
@@ -120,6 +120,11 @@ const spotlightJson = JSON.stringify(spotlightData).replace(/</g, "\\u003c");
             </a>
           ))}
         </div>
+
+        <!-- Raccourci vers la page Projets (sans attendre la roue) -->
+        <a href="/projets" class="work-all">
+          Voir tous les projets <span aria-hidden="true">→</span>
+        </a>
       </div>
 
       <!-- Points forts du projet actif (à droite, en bas de la roue) -->
@@ -656,6 +661,31 @@ const spotlightJson = JSON.stringify(spotlightData).replace(/</g, "\\u003c");
   @keyframes drag-hint-swing {
     0%, 100% { transform: rotate(-35deg); }
     50% { transform: rotate(35deg); }
+  }
+
+  /* --- Raccourci « Voir tous les projets » (sous la roue) --- */
+  .work-all {
+    position: relative;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.75rem 1.4rem;
+    border: 1px solid color-mix(in srgb, var(--color-cream) 45%, transparent);
+    border-radius: 999px;
+    color: var(--color-cream);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    text-decoration: none;
+    transition: background-color 0.3s var(--ease-default), color 0.3s var(--ease-default), border-color 0.3s var(--ease-default);
+  }
+  .work-all:hover,
+  .work-all:focus-visible {
+    background: var(--color-cream);
+    border-color: var(--color-cream);
+    color: var(--color-night);
   }
 
   /* --- Contour des 12 h --- */

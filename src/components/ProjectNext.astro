@@ -1,0 +1,217 @@
+---
+// Fin d'une page projet : une vraie rupture avec l'étude de cas.
+//
+// Un bandeau sombre pleine largeur prend le relais :
+//   1. « Projet suivant » en très grand, avec l'aperçu du site suivant
+//      (tout le bloc est un lien, avec la sortie diagonale) ;
+//   2. un aperçu de la maquette des projets, avec « Vous êtes ici »
+//      devant le projet qu'on vient de lire, qui mène à la page Projets
+//      (la map complète).
+import ProjectMap from "./ProjectMap.astro";
+import type { Project } from "../lib/supabase";
+
+interface Props {
+  projects: Project[];
+  current: Project;
+}
+
+const { projects, current } = Astro.props;
+const index = projects.findIndex((project) => project.id === current.id);
+const next = projects.length > 1 ? projects[(index + 1) % projects.length] : null;
+const sectorCount = new Set(projects.map((p) => (p.site_type || p.category || "").trim().toLowerCase())).size;
+const pad2 = (n: number) => String(n).padStart(2, "0");
+const nextNumber = pad2(((index + 1) % projects.length) + 1);
+---
+
+<section class="pnext" data-header-theme="dark" aria-label="Suite de la visite">
+  {next && (
+    <a class="pnext-next" href={`/projets/${next.slug}`} data-diagonal-link>
+      <span class="pnext-kicker">Fin du projet {current.title} · Projet suivant</span>
+      <span class="pnext-row">
+        <span class="pnext-title">
+          {next.title}
+          <span class="pnext-arrow" aria-hidden="true">→</span>
+        </span>
+        <span class="pnext-thumb" aria-hidden="true">
+          <img src={next.image_path} alt="" loading="lazy" decoding="async" />
+        </span>
+      </span>
+      <span class="pnext-meta">
+        {[`N° ${nextNumber}`, next.category, next.project_year].filter(Boolean).join(" · ")}
+      </span>
+    </a>
+  )}
+
+  <div class="pnext-plan">
+    <div class="pnext-plan-head">
+      <span class="pnext-kicker">Plan des projets</span>
+      <h2 class="pnext-plan-title">Tous les projets,<br />sur un seul plan.</h2>
+      <p class="pnext-plan-text">
+        {projects.length} projets répartis en {sectorCount} secteurs. Vous êtes devant {current.title} :
+        explorez les autres boutiques sur le plan complet.
+      </p>
+      <a class="pnext-plan-link" href="/projets">
+        Voir tous les projets <span aria-hidden="true">→</span>
+      </a>
+    </div>
+    <a class="pnext-plan-map" href="/projets" aria-label="Ouvrir le plan de tous les projets">
+      <ProjectMap projects={projects} current={current} variant="preview" />
+    </a>
+  </div>
+</section>
+
+<style>
+  .pnext {
+    position: relative;
+    background: var(--color-night);
+    color: var(--color-cream);
+  }
+
+  .pnext-kicker {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+  }
+
+  /* ============ Projet suivant ============ */
+  .pnext-next {
+    display: block;
+    padding: clamp(4rem, 10vw, 8rem) var(--container-padding) clamp(3rem, 7vw, 5.5rem);
+    border-bottom: 1px solid color-mix(in srgb, var(--color-cream) 14%, transparent);
+    color: inherit;
+    text-decoration: none;
+  }
+  .pnext-next > * {
+    max-width: 1240px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .pnext-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(1.5rem, 4vw, 4rem);
+    margin-top: 1.25rem;
+  }
+  .pnext-title {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.25em;
+    font-weight: 800;
+    font-size: clamp(3rem, 11vw, 10rem);
+    line-height: 0.9;
+    letter-spacing: -0.035em;
+    text-transform: uppercase;
+  }
+  .pnext-arrow {
+    display: inline-block;
+    font-weight: 300;
+    color: var(--accent);
+    transition: transform 0.5s var(--ease-default);
+  }
+  .pnext-next:hover .pnext-arrow,
+  .pnext-next:focus-visible .pnext-arrow {
+    transform: translateX(0.18em);
+  }
+  .pnext-thumb {
+    flex: none;
+    width: clamp(10rem, 26vw, 22rem);
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 8px;
+    box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.9);
+  }
+  .pnext-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    transition: transform 0.8s var(--ease-default);
+  }
+  .pnext-next:hover .pnext-thumb img {
+    transform: scale(1.05);
+  }
+  .pnext-meta {
+    display: block;
+    margin-top: 1.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    opacity: 0.6;
+  }
+  .pnext-next:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -6px;
+  }
+
+  /* ============ Aperçu du plan ============ */
+  .pnext-plan {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: clamp(2rem, 4vw, 4rem);
+    align-items: center;
+    max-width: 1500px;
+    margin: 0 auto;
+    padding: clamp(3.5rem, 8vw, 6rem) var(--container-padding) clamp(4rem, 9vw, 7rem);
+  }
+  .pnext-plan-title {
+    margin: 1rem 0 0;
+    font-weight: 800;
+    font-size: clamp(2rem, 4vw, 3.4rem);
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+  }
+  .pnext-plan-text {
+    margin: 1.25rem 0 1.75rem;
+    max-width: 24rem;
+    line-height: 1.65;
+    opacity: 0.75;
+  }
+  .pnext-plan-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.9rem 1.6rem;
+    border-radius: 999px;
+    background: var(--color-cream);
+    color: var(--color-night);
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.3s var(--ease-default);
+  }
+  .pnext-plan-link:hover,
+  .pnext-plan-link:focus-visible {
+    background: var(--accent);
+  }
+  .pnext-plan-map {
+    display: block;
+    color: var(--color-night);
+    border-radius: 14px;
+    transition: transform 0.6s var(--ease-default);
+  }
+  .pnext-plan-map:hover {
+    transform: translateY(-6px);
+  }
+  .pnext-plan-map:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 6px;
+  }
+
+  @media (max-width: 900px) {
+    .pnext-row {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .pnext-thumb {
+      width: min(100%, 26rem);
+    }
+    .pnext-plan {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

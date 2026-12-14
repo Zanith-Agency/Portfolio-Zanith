@@ -45,7 +45,7 @@ const START_ANGLE = -90; // 12 heures : point d'entrée de tous les projets
 const CRUISE_SPEED = 5; // degrés/s — rotation continue (inchangée)
 
 // Ouverture
-const REVEAL_INTERVAL = 0.6; // s entre l'entrée de deux projets (le temps
+const REVEAL_INTERVAL = 0.3; // s entre l'entrée de deux projets (le temps
 // d'afficher brièvement la fiche de chacun à son arrivée)
 const MAX_FILL_SPEED = 200; // degrés/s, plafond pendant le remplissage
 const DECEL_DURATION = 1.6; // s pour revenir à la vitesse de croisière

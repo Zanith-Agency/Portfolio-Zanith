@@ -49,7 +49,7 @@ export function initIntro() {
     .to(homeContent, { yPercent: 0, duration: 1.1 }, "<")
     // "Travail" quitte le menu pendant que le label central apparaît,
     // synchronisé avec l'arrivée de la home.
-    .to(introExtraMenuItem, { opacity: 0, duration: 0.5 }, "<")
+    .to(introExtraMenuItem || {}, { opacity: 0, duration: 0.5 }, "<")
     .to(pageLabel, { opacity: 1, duration: 0.6 }, "<+0.3")
     .add(() => {
       header.classList.remove("is-intro");

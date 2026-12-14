@@ -1,0 +1,227 @@
+---
+// Page Projets (« Travail » dans le menu) : tous les projets au même
+// endroit.
+//   - Vue « Plan » (par défaut) : la maquette complète du centre, avec
+//     toutes ses fonctions (bulle, plein écran, zoom, mini-carte…).
+//   - Vue « Liste » : une grille classique pour aller droit au but.
+// Le choix est gardé dans l'adresse (#liste) pour le bouton retour.
+// Interactions : src/scripts/projects-page.js
+import Layout from "../../layouts/Layout.astro";
+import ProjectMap from "../../components/ProjectMap.astro";
+import { getProjects } from "../../lib/supabase";
+
+export const prerender = false;
+
+const projects = await getProjects();
+const pad2 = (n: number) => String(n).padStart(2, "0");
+const sectorOf = (p: (typeof projects)[number]) => (p.site_type || p.category || "").trim();
+const sectorCount = new Set(projects.map((p) => sectorOf(p).toLowerCase())).size;
+---
+
+<Layout title="Projets — Zanith" pageLabel="Travail">
+  <div class="pj" data-pj>
+    <header class="pj-head" data-header-theme="light">
+      <span class="pj-kicker">Travail</span>
+      <h1 class="pj-title">Tous les projets.</h1>
+      <div class="pj-bar">
+        <p class="pj-lead">
+          {projects.length} projets, {sectorCount} secteurs. Parcourez le plan comme un centre commercial,
+          ou passez à la liste pour aller droit au but.
+        </p>
+        <div class="pj-switch" role="tablist" aria-label="Affichage des projets">
+          <button type="button" role="tab" id="pj-tab-plan" aria-controls="pj-plan" aria-selected="true" data-pj-tab="plan">
+            Plan
+          </button>
+          <button type="button" role="tab" id="pj-tab-liste" aria-controls="pj-liste" aria-selected="false" data-pj-tab="liste">
+            Liste
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Vue Plan : la map complète -->
+    <div class="pj-view" id="pj-plan" role="tabpanel" aria-labelledby="pj-tab-plan" data-pj-view="plan">
+      <ProjectMap projects={projects} current={null} variant="full" showHead={false} theme="light" />
+    </div>
+
+    <!-- Vue Liste : grille de tous les projets -->
+    <div class="pj-view pj-list-wrap" id="pj-liste" role="tabpanel" aria-labelledby="pj-tab-liste" data-pj-view="liste" data-header-theme="light" hidden>
+      <ul class="pj-list">
+        {projects.map((project, index) => (
+          <li>
+            <a class="pj-card" href={`/projets/${project.slug}`}>
+              <span class="pj-card-media">
+                <img src={project.image_path} alt="" loading="lazy" decoding="async" />
+              </span>
+              <span class="pj-card-meta">
+                {[`N° ${pad2(index + 1)}`, sectorOf(project), project.project_year].filter(Boolean).join(" · ")}
+              </span>
+              <span class="pj-card-title">
+                {project.title} <span aria-hidden="true">→</span>
+              </span>
+              {project.summary && <span class="pj-card-summary">{project.summary}</span>}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    import { initProjectsPage } from "../../scripts/projects-page";
+    import { initHeaderTheme } from "../../scripts/header-theme";
+    initProjectsPage();
+    initHeaderTheme();
+  </script>
+</Layout>
+
+<style>
+  .pj {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+  }
+
+  /* ============ En-tête ============ */
+  .pj-head {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: clamp(8rem, 18vh, 11rem) var(--container-padding) clamp(1.5rem, 3vw, 2.5rem);
+  }
+  .pj-kicker {
+    display: block;
+    margin-bottom: 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+  }
+  .pj-title {
+    margin: 0;
+    font-weight: 800;
+    font-size: clamp(2.8rem, 8vw, 7rem);
+    line-height: 0.92;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+  }
+  .pj-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem 3rem;
+    margin-top: clamp(1.5rem, 3vw, 2.25rem);
+  }
+  .pj-lead {
+    max-width: 34rem;
+    margin: 0;
+    font-weight: 300;
+    font-size: clamp(1rem, 1.3vw, 1.2rem);
+    line-height: 1.6;
+  }
+
+  /* Bascule Plan / Liste */
+  .pj-switch {
+    display: inline-flex;
+    padding: 4px;
+    border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+    border-radius: 999px;
+  }
+  .pj-switch button {
+    padding: 0.55rem 1.3rem;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: background-color 0.3s var(--ease-default), color 0.3s var(--ease-default);
+  }
+  .pj-switch button[aria-selected="true"] {
+    background: var(--text-primary);
+    color: var(--bg-primary);
+  }
+  .pj-switch button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .pj-view[hidden] {
+    display: none;
+  }
+
+  /* ============ Vue Liste ============ */
+  .pj-list-wrap {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: clamp(1.5rem, 3vw, 2.5rem) var(--container-padding) clamp(5rem, 10vw, 8rem);
+  }
+  .pj-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: clamp(2rem, 4vw, 3.5rem) clamp(1.5rem, 3vw, 2.5rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pj-card {
+    display: flex;
+    flex-direction: column;
+    color: inherit;
+    text-decoration: none;
+  }
+  .pj-card-media {
+    display: block;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border-radius: 10px;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+  }
+  .pj-card-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    transition: transform 0.8s var(--ease-default);
+  }
+  .pj-card:hover .pj-card-media img,
+  .pj-card:focus-visible .pj-card-media img {
+    transform: scale(1.04);
+  }
+  .pj-card-meta {
+    margin-top: 1.1rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+  }
+  .pj-card-title {
+    margin-top: 0.4rem;
+    font-weight: 800;
+    font-size: clamp(1.6rem, 2.6vw, 2.2rem);
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  .pj-card-title span {
+    display: inline-block;
+    font-weight: 300;
+    transition: transform 0.4s var(--ease-default);
+  }
+  .pj-card:hover .pj-card-title span {
+    transform: translateX(0.2em);
+  }
+  .pj-card-summary {
+    margin-top: 0.6rem;
+    line-height: 1.6;
+    opacity: 0.75;
+  }
+  .pj-card:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 6px;
+    border-radius: 10px;
+  }
+</style>
