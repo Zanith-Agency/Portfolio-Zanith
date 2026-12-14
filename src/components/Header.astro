@@ -50,12 +50,31 @@ const introExtraItem = startInIntro ? navItems.find((item) => item.label === pag
   </div>
 
   <!--
-    Menu plein écran (mobile uniquement). Contrairement au menu du haut,
+    Bouton « Menu » flottant : l'en-tête n'est plus fixé, il part avec
+    la page. Dès qu'on a défilé, ce bouton apparaît en haut à droite et
+    y reste ; il ouvre le menu plein écran (et devient « Fermer »).
+  -->
+  <button
+    class="menu-fab"
+    id="menu-fab"
+    type="button"
+    aria-expanded="false"
+    aria-controls="mobile-menu"
+    tabindex="-1"
+    aria-hidden="true"
+  >
+    <span class="menu-fab-icon" aria-hidden="true"><i></i><i></i></span>
+    <span class="menu-fab-label">Menu</span>
+  </button>
+
+  <!--
+    Menu plein écran (ouvert par le bouton flottant, et par le bouton
+    « Menu » de l'en-tête sur téléphone). Contrairement au menu du haut,
     il liste TOUTES les pages, y compris celle où l'on se trouve
     (marquée), pour que le visiteur sache toujours où il est.
   -->
   <div class="mobile-menu" id="mobile-menu" aria-hidden="true">
-    <nav class="mobile-menu-nav" aria-label="Navigation principale (mobile)">
+    <nav class="mobile-menu-nav" aria-label="Navigation principale (menu plein écran)">
       {navItems.map((item, index) => (
         <a
           href={item.href}
@@ -87,52 +106,104 @@ const introExtraItem = startInIntro ? navItems.find((item) => item.label === pag
 </header>
 
 <script>
-  // Menu plein écran mobile : ouverture/fermeture, scroll bloqué
-  // pendant qu'il est ouvert, fermeture à Échap, focus géré.
+  // Menu plein écran : ouverture/fermeture (bouton de l'en-tête sur
+  // téléphone, bouton flottant partout), défilement bloqué pendant qu'il
+  // est ouvert, fermeture à Échap, focus géré.
+  // Bouton flottant : il apparaît dès que l'en-tête est sorti de l'écran
+  // et prend une couleur lisible sur le fond qui passe derrière lui.
   const header = document.getElementById("site-header");
   const toggle = document.getElementById("menu-toggle");
+  const fab = document.getElementById("menu-fab");
   const panel = document.getElementById("mobile-menu");
 
-  if (header && toggle && panel) {
+  if (header && toggle && fab && panel) {
     const links = panel.querySelectorAll("a");
+    const fabLabel = fab.querySelector(".menu-fab-label");
     let open = false;
+    let shown = false;
+
+    const showFab = (value) => {
+      shown = value;
+      fab.classList.toggle("is-visible", value);
+      fab.tabIndex = value ? 0 : -1;
+      fab.setAttribute("aria-hidden", String(!value));
+    };
 
     const setOpen = (value) => {
       open = value;
       header.classList.toggle("is-menu-open", open);
       toggle.setAttribute("aria-expanded", String(open));
+      fab.setAttribute("aria-expanded", String(open));
       toggle.textContent = open ? "Fermer" : "Menu";
+      fabLabel.textContent = open ? "Fermer" : "Menu";
       panel.setAttribute("aria-hidden", String(!open));
       links.forEach((link) => (link.tabIndex = open ? 0 : -1));
 
       // Défilement bloqué pendant que le menu est ouvert (Lenis + natif)
       const lenis = (window as any).__lenis;
       if (open) {
+        showFab(true); // le bouton flottant sert aussi à fermer
         lenis?.stop();
         document.documentElement.style.overflow = "hidden";
         links[0]?.focus({ preventScroll: true });
       } else {
         lenis?.start();
         document.documentElement.style.overflow = "";
+        updateFab();
       }
+      updateFabTheme();
     };
 
-    toggle.addEventListener("click", () => {
+    // Le bouton flottant apparaît quand l'en-tête est sorti de l'écran
+    const updateFab = () => {
+      if (open || header.classList.contains("is-intro")) return;
+      const out = header.getBoundingClientRect().bottom < 0;
+      if (out !== shown) showFab(out);
+    };
+
+    // Couleur du bouton selon le fond derrière lui (clair ou sombre)
+    const updateFabTheme = () => {
+      const box = fab.getBoundingClientRect();
+      let dark = null;
+      for (const element of document.elementsFromPoint(box.left + box.width / 2, box.top + box.height / 2)) {
+        if (header.contains(element)) continue;
+        const bg = getComputedStyle(element).backgroundColor;
+        const rgb = bg.match(/[\d.]+/g)?.map(Number);
+        if (!rgb || (rgb.length === 4 && rgb[3] === 0)) continue;
+        dark = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2] < 128;
+        break;
+      }
+      fab.classList.toggle("is-on-dark", open || dark === true);
+    };
+
+    let scheduled = false;
+    const onScroll = () => {
+      if (scheduled) return;
+      scheduled = true;
+      requestAnimationFrame(() => {
+        scheduled = false;
+        updateFab();
+        if (shown) updateFabTheme();
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    window.addEventListener("zanith:header-theme", onScroll);
+    onScroll();
+
+    const onToggle = () => {
       // Pas d'ouverture pendant l'intro de l'accueil
       if (header.classList.contains("is-intro")) return;
       setOpen(!open);
-    });
+    };
+    toggle.addEventListener("click", onToggle);
+    fab.addEventListener("click", onToggle);
 
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && open) {
         setOpen(false);
-        toggle.focus();
+        (shown ? fab : toggle).focus();
       }
-    });
-
-    // Retour au format ordinateur (rotation, fenêtre élargie) : on ferme.
-    window.matchMedia("(min-width: 641px)").addEventListener("change", (event) => {
-      if (event.matches && open) setOpen(false);
     });
 
     // Retour arrière vers une page restée en mémoire avec le menu ouvert
@@ -143,8 +214,10 @@ const introExtraItem = startInIntro ? navItems.find((item) => item.label === pag
 </script>
 
 <style>
+  /* L'en-tête n'est plus fixé : il défile avec la page (le bouton
+     flottant prend le relais). Il reste fixé pendant l'intro. */
   .site-header {
-    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    position: absolute; top: 0; left: 0; right: 0; z-index: 100;
     font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em;
     color: var(--text-primary);
     height: 80px;
@@ -172,6 +245,7 @@ const introExtraItem = startInIntro ? navItems.find((item) => item.label === pag
   }
 
   .site-header.is-intro {
+    position: fixed;
     height: 100vh;
     height: 100svh;
     background: var(--bg-primary);
@@ -221,7 +295,7 @@ const introExtraItem = startInIntro ? navItems.find((item) => item.label === pag
     position: fixed;
     inset: 0;
     z-index: 1;
-    display: none;
+    display: flex;
     flex-direction: column;
     justify-content: space-between;
     padding: calc(80px + 2.5rem) var(--container-padding) calc(2rem + env(safe-area-inset-bottom));
@@ -241,6 +315,86 @@ const introExtraItem = startInIntro ? navItems.find((item) => item.label === pag
 
   .site-header.is-menu-open {
     color: var(--color-cream);
+  }
+  /* menu ouvert depuis le haut de page : on masque les liens de l'en-tête */
+  .site-header.is-menu-open .menu,
+  .site-header.is-menu-open .page-label {
+    visibility: hidden;
+  }
+
+  /* ============ Bouton « Menu » flottant ============ */
+  .menu-fab {
+    position: fixed;
+    top: 18px;
+    right: var(--container-padding);
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    height: 44px;
+    padding: 0 1.15rem 0 1rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--color-night);
+    color: var(--color-cream);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    transform: translateY(-14px) scale(0.92);
+    pointer-events: none;
+    transition:
+      opacity 0.35s var(--ease-default),
+      transform 0.45s var(--ease-default),
+      background-color 0.35s var(--ease-default),
+      color 0.35s var(--ease-default),
+      border-color 0.35s var(--ease-default);
+  }
+  .menu-fab.is-visible {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+  /* sur un fond sombre (ou menu ouvert) : bouton clair */
+  .menu-fab.is-on-dark {
+    background: var(--color-cream);
+    color: var(--color-night);
+  }
+  .menu-fab:hover,
+  .menu-fab:focus-visible {
+    border-color: var(--accent);
+  }
+  .menu-fab:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  /* deux traits qui se croisent quand le menu est ouvert */
+  .menu-fab-icon {
+    position: relative;
+    width: 18px;
+    height: 10px;
+  }
+  .menu-fab-icon i {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 1.5px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform 0.4s var(--ease-default), top 0.4s var(--ease-default);
+  }
+  .menu-fab-icon i:first-child { top: 0; }
+  .menu-fab-icon i:last-child { top: calc(100% - 1.5px); }
+  .site-header.is-menu-open .menu-fab-icon i:first-child {
+    top: calc(50% - 0.75px);
+    transform: rotate(45deg);
+  }
+  .site-header.is-menu-open .menu-fab-icon i:last-child {
+    top: calc(50% - 0.75px);
+    transform: rotate(-45deg);
   }
 
   .site-header.is-menu-open .mobile-menu {
@@ -279,7 +433,7 @@ const introExtraItem = startInIntro ? navItems.find((item) => item.label === pag
     gap: 1rem;
     padding: 0.35rem 0;
     font-family: var(--font-display);
-    font-size: clamp(2.4rem, 12vw, 3.4rem);
+    font-size: clamp(2.4rem, 9vw, 5.5rem);
     font-weight: 700;
     line-height: 1.05;
     letter-spacing: -0.01em;
@@ -334,13 +488,17 @@ const introExtraItem = startInIntro ? navItems.find((item) => item.label === pag
       display: none;
     }
 
-    .menu-toggle,
-    .mobile-menu {
+    .menu-toggle {
       display: flex;
+    }
+    /* menu ouvert : le bouton flottant devient « Fermer » à la même place */
+    .site-header.is-menu-open .menu-toggle {
+      visibility: hidden;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .menu-fab,
     .mobile-menu,
     .mobile-menu-link,
     .mobile-menu-footer {
