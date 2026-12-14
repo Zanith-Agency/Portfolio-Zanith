@@ -35,10 +35,13 @@ const saveChoice = (choice) => {
   }
 };
 
-const gtag = (...args) => {
+// IMPORTANT : Google Tag Manager ne reconnaît une commande « consent »
+// que si elle est poussée sous forme d'objet `arguments` (comme le code
+// officiel de Google), pas d'un tableau. D'où une fonction classique ici.
+function gtag() {
   window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push(args);
-};
+  window.dataLayer.push(arguments);
+}
 
 let gtmLoaded = false;
 const loadGtm = (id) => {
