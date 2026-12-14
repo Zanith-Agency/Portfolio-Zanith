@@ -40,7 +40,11 @@ const pages = [
 
   <div class="ft-bottom">
     <p>© {year} Zanith — Nadir Gherich · BCE 1038.034.909</p>
-    <a href="/mentions-legales">Mentions légales &amp; confidentialité</a>
+        <div class="ft-legal">
+      <a href="/mentions-legales">Mentions légales &amp; confidentialité</a>
+      <!-- visible seulement quand la mesure est active (consent.js) -->
+      <a href="/mentions-legales#cookies" data-consent-open hidden>Gérer les cookies</a>
+    </div>
   </div>
 </footer>
 
@@ -121,8 +125,16 @@ const pages = [
     letter-spacing: 0.08em;
     opacity: 0.65;
   }
-  .ft-bottom p {
+    .ft-bottom p {
     margin: 0;
+  }
+  .ft-legal {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+  }
+  .ft-legal a[hidden] {
+    display: none;
   }
 
   @media (max-width: 800px) {

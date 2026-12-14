@@ -8,6 +8,13 @@ import Layout from "../layouts/Layout.astro";
 
 const updated = "14 décembre 2026";
 
+// Cookies déposés seulement après accord (carte cookies, consent.js)
+const cookies = [
+  { name: "_ga", tool: "Google Analytics", purpose: "Distinguer les visiteurs (mesure d'audience)", duration: "2 ans" },
+  { name: "_ga_…", tool: "Google Analytics", purpose: "Garder l'état de la visite en cours", duration: "2 ans" },
+  { name: "_fbp", tool: "Meta Pixel", purpose: "Mesurer les visites venues des publicités", duration: "3 mois" },
+];
+
 const sections = [
   { id: "editeur", label: "Éditeur du site" },
   { id: "hebergement", label: "Hébergement" },
@@ -78,7 +85,7 @@ const sections = [
           </p>
         </section>
 
-        <section id="donnees">
+                <section id="donnees">
           <h2><span>04</span>Données personnelles</h2>
           <p>
             Zanith traite vos données personnelles dans le respect du Règlement général sur la protection
@@ -90,8 +97,13 @@ const sections = [
 
           <h3>Données collectées</h3>
           <p>
-            Uniquement celles que vous envoyez via le formulaire de contact : le type de besoin, votre nom,
-            votre adresse email et votre message. Le site ne propose ni compte utilisateur ni newsletter.
+            Celles que vous envoyez via le formulaire de contact : le type de besoin, votre nom, votre
+            adresse email et votre message. Le site ne propose ni compte utilisateur ni newsletter.
+          </p>
+          <p>
+            Uniquement si vous l'acceptez : des données de navigation (pages vues, appareil, provenance de
+            la visite, envoi du formulaire) pour la mesure d'audience et la mesure des publicités. Voir la
+            partie <a href="#cookies">Cookies</a>.
           </p>
 
           <h3>Pourquoi</h3>
@@ -100,12 +112,19 @@ const sections = [
             Base légale : les mesures précontractuelles prises à votre demande et l'intérêt légitime à
             répondre aux messages reçus (article 6.1, b et f, du RGPD).
           </p>
+          <p>
+            Pour la mesure d'audience et des publicités : comprendre comment le site est utilisé et
+            l'améliorer. Base légale : votre consentement (article 6.1, a, du RGPD), que vous pouvez retirer à
+            tout moment.
+          </p>
 
           <h3>Qui y a accès</h3>
           <p>
             Vos données ne sont ni vendues ni cédées. Pour fonctionner, le site s'appuie sur des
             prestataires techniques : Vercel (hébergement), Resend (envoi du message du formulaire par
-            email) et Google Workspace (messagerie professionnelle). Ces prestataires peuvent traiter des
+            email) et Google Workspace (messagerie professionnelle). Si vous les acceptez, s'y ajoutent
+            Google Analytics et Google Tag Manager (Google Ireland Limited) et le Meta Pixel (Meta Platforms
+            Ireland Limited). Ces prestataires peuvent traiter des
             données en dehors de l'Union européenne, notamment aux États-Unis ; ces transferts sont encadrés
             par les garanties prévues par le RGPD (clauses contractuelles types de la Commission européenne
             ou cadre de protection des données UE–États-Unis).
@@ -118,7 +137,8 @@ const sections = [
           <h3>Combien de temps</h3>
           <p>
             Le temps nécessaire pour traiter votre demande et assurer le suivi de nos échanges, et au
-            maximum 3 ans après notre dernier contact.
+            maximum 3 ans après notre dernier contact. Les données de mesure d'audience sont conservées
+            14 mois maximum dans Google Analytics.
           </p>
 
           <h3>Vos droits</h3>
@@ -135,15 +155,47 @@ const sections = [
         <section id="cookies">
           <h2><span>05</span>Cookies</h2>
           <p>
-            Ce site n'utilise aucun cookie publicitaire ni de mesure d'audience, et ne charge aucun service
-            tiers de suivi. Les polices de caractères sont hébergées sur le site lui-même.
+            Ce site ne dépose aucun cookie de mesure ou de publicité sans votre accord. Au premier passage,
+            une carte vous laisse le choix : tout accepter, tout refuser, ou choisir par catégorie. Refuser
+            n'empêche pas d'utiliser le site.
           </p>
+
+          <h3>Mesure d'audience (si vous l'acceptez)</h3>
           <p>
-            Il utilise seulement le stockage de session de votre navigateur, à des fins purement techniques :
-            ne pas rejouer l'animation d'accueil à chaque visite de la page et enchaîner les transitions
-            entre les pages. Ces informations ne vous identifient pas et sont effacées à la fermeture de
-            l'onglet.
+            Google Analytics, chargé via Google Tag Manager, compte les pages vues et les envois du
+            formulaire de contact, de façon globale. Google Analytics 4 ne conserve pas les adresses IP.
           </p>
+
+          <h3>Publicité (si vous l'acceptez)</h3>
+          <p>
+            Le Meta Pixel permet de savoir si une visite vient d'une publicité Zanith diffusée sur Facebook
+            ou Instagram, et de mesurer son efficacité.
+          </p>
+
+          <h3>Cookies utilisés</h3>
+          <dl class="lg-facts lg-cookies">
+            {cookies.map((cookie) => (
+              <div>
+                <dt>{cookie.name}</dt>
+                <dd>{cookie.tool} · {cookie.purpose} · {cookie.duration}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <h3>Stockage technique (sans accord nécessaire)</h3>
+          <p>
+            Le site garde dans votre navigateur votre choix concernant les cookies (6 mois, puis la question
+            est reposée) et, le temps de la visite, deux informations purement techniques : ne pas rejouer
+            l'animation d'accueil et enchaîner les transitions entre les pages. Rien de tout cela ne vous
+            identifie. Les polices de caractères sont hébergées sur le site lui-même.
+          </p>
+
+          <h3>Changer d'avis</h3>
+          <p>
+            Vous pouvez modifier ou retirer votre accord à tout moment via le lien « Gérer les cookies » en
+            bas de chaque page, ou ici :
+          </p>
+          <button type="button" class="lg-consent" data-consent-open hidden>Gérer les cookies</button>
         </section>
       </div>
     </div>
@@ -289,9 +341,36 @@ const sections = [
     letter-spacing: 0.08em;
     opacity: 0.65;
   }
-  .lg-facts dd {
+    .lg-facts dd {
     margin: 0;
     line-height: 1.6;
+  }
+
+  .lg-cookies {
+    margin-top: 0.5rem;
+  }
+  .lg-cookies dt {
+    text-transform: none;
+  }
+
+  .lg-consent {
+    padding: 0.75rem 1.4rem;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.3s var(--ease-default), color 0.3s var(--ease-default);
+  }
+  .lg-consent[hidden] {
+    display: none;
+  }
+  .lg-consent:hover,
+  .lg-consent:focus-visible {
+    background: var(--text-primary);
+    color: var(--bg-primary);
   }
 
   @media (max-width: 800px) {

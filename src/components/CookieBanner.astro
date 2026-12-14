@@ -1,0 +1,221 @@
+---
+// Carte de consentement cookies (en bas à gauche), ajoutée dans
+// Layout.astro. Toute la logique est dans src/scripts/consent.js.
+// « Refuser » et « Accepter » ont volontairement le même poids visuel :
+// refuser doit être aussi simple qu'accepter (exigence RGPD / APD).
+interface Props {
+  gtmId?: string;
+}
+const { gtmId = "" } = Astro.props;
+---
+
+<div
+  class="ck"
+  data-consent
+  data-gtm-id={gtmId}
+  role="dialog"
+  aria-modal="false"
+  aria-labelledby="ck-title"
+  aria-describedby="ck-text"
+  hidden
+>
+  <p class="ck-kicker" id="ck-title">Cookies</p>
+  <p class="ck-text" id="ck-text">
+    Avec votre accord, ce site mesure son audience (Google Analytics) et l'efficacité de ses publicités
+    (Meta). Rien n'est activé si vous refusez.{" "}
+    <a href="/mentions-legales#cookies">En savoir plus</a>
+  </p>
+
+  <div class="ck-panel" data-consent-panel hidden>
+    <label class="ck-option">
+      <span>
+        <strong>Mesure d'audience</strong>
+        <small>Google Analytics : pages vues, envois du formulaire de contact.</small>
+      </span>
+      <input type="checkbox" class="ck-switch" data-consent-toggle="analytics" />
+    </label>
+    <label class="ck-option">
+      <span>
+        <strong>Publicité</strong>
+        <small>Meta Pixel : mesurer les visites venues des publicités Zanith.</small>
+      </span>
+      <input type="checkbox" class="ck-switch" data-consent-toggle="ads" />
+    </label>
+    <button type="button" class="ck-btn ck-btn--full" data-consent-action="save">Enregistrer mes choix</button>
+  </div>
+
+  <div class="ck-actions">
+    <button type="button" class="ck-link" data-consent-action="details">Choisir</button>
+    <div class="ck-main">
+      <button type="button" class="ck-btn" data-consent-action="refuse">Refuser</button>
+      <button type="button" class="ck-btn" data-consent-action="accept">Accepter</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { initConsent } from "../scripts/consent";
+  initConsent();
+</script>
+
+<style>
+  .ck {
+    position: fixed;
+    left: clamp(0.75rem, 2vw, 1.5rem);
+    bottom: clamp(0.75rem, 2vw, 1.5rem);
+    z-index: 1100;
+    width: min(23rem, calc(100vw - 1.5rem));
+    padding: 1.25rem 1.25rem 1.1rem;
+    border: 1px solid color-mix(in srgb, var(--color-cream) 16%, transparent);
+    border-radius: 14px;
+    background: var(--color-night);
+    color: var(--color-cream);
+    box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.4s var(--ease-default), transform 0.4s var(--ease-default);
+  }
+  .ck[hidden] {
+    display: none;
+  }
+  .ck.is-open {
+    opacity: 1;
+    transform: none;
+  }
+
+  .ck-kicker {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+  }
+  .ck-text {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    opacity: 0.85;
+  }
+  .ck-text a {
+    text-underline-offset: 0.2em;
+  }
+
+  /* Choix détaillés */
+  .ck-panel {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid color-mix(in srgb, var(--color-cream) 14%, transparent);
+  }
+  .ck-panel[hidden] {
+    display: none;
+  }
+  .ck-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    cursor: pointer;
+  }
+  .ck-option strong {
+    display: block;
+    font-weight: 500;
+    font-size: 0.9rem;
+  }
+  .ck-option small {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    opacity: 0.65;
+  }
+
+  /* Interrupteur */
+  .ck-switch {
+    appearance: none;
+    flex: none;
+    position: relative;
+    width: 2.5rem;
+    height: 1.4rem;
+    margin: 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-cream) 22%, transparent);
+    cursor: pointer;
+    transition: background-color 0.3s var(--ease-default);
+  }
+  .ck-switch::after {
+    content: "";
+    position: absolute;
+    top: 0.2rem;
+    left: 0.2rem;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: var(--color-cream);
+    transition: transform 0.3s var(--ease-default);
+  }
+  .ck-switch:checked {
+    background: var(--accent);
+  }
+  .ck-switch:checked::after {
+    transform: translateX(1.1rem);
+  }
+  .ck-switch:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Boutons */
+  .ck-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+  .ck-main {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .ck-btn {
+    padding: 0.6rem 1.1rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--color-cream);
+    color: var(--color-night);
+    font: inherit;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background-color 0.3s var(--ease-default);
+  }
+  .ck-btn:hover,
+  .ck-btn:focus-visible {
+    background: var(--accent);
+  }
+  .ck-btn--full {
+    width: 100%;
+  }
+  .ck-link {
+    padding: 0.4rem 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.85rem;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+    opacity: 0.8;
+  }
+  .ck-link:hover,
+  .ck-link:focus-visible {
+    opacity: 1;
+  }
+  .ck :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+</style>

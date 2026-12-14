@@ -1,6 +1,7 @@
 ---
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
+import CookieBanner from "../components/CookieBanner.astro";
 import "../styles/fonts.css";
 import "../styles/variables.css";
 
@@ -28,6 +29,11 @@ const {
 const site = Astro.site ?? new URL("https://zanith.be");
 const canonical = new URL(Astro.url.pathname, site).href;
 const shareImage = new URL(image || "/og-image.png", site).href;
+
+// Google Tag Manager : ID à mettre dans Vercel (variable PUBLIC_GTM_ID).
+// Sans ID, aucun outil de mesure n'est chargé et la carte cookies ne
+// s'affiche pas.
+const gtmId = import.meta.env.PUBLIC_GTM_ID ?? "";
 ---
 
 <!doctype html>
@@ -56,12 +62,26 @@ const shareImage = new URL(image || "/og-image.png", site).href;
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={shareImage} />
+        <meta name="twitter:image" content={shareImage} />
+
+    <!-- Consentement : tout est refusé par défaut, avant tout outil de
+         mesure (src/scripts/consent.js met à jour après le choix) -->
+    <script is:inline>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { dataLayer.push(arguments); }
+      gtag("consent", "default", {
+        analytics_storage: "denied",
+        ad_storage: "denied",
+        ad_user_data: "denied",
+        ad_personalization: "denied",
+      });
+    </script>
   </head>
   <body>
     <Header startInIntro={isHome} variant={headerVariant} pageLabel={pageLabel} />
     <main><slot /></main>
     <Footer />
+    <CookieBanner gtmId={gtmId} />
     <script>
       import { initSmoothScroll } from "../scripts/smooth-scroll";
       initSmoothScroll();

@@ -1,6 +1,9 @@
 // Formulaire de la page Contact (src/pages/contact.astro).
 // Vérifie les champs dans le navigateur, puis envoie le message en JSON
 // à /api/contact (src/pages/api/contact.ts), qui le transmet par email.
+// Un envoi réussi est signalé à Google Tag Manager (événement
+// « generate_lead »), seulement si le visiteur a accepté la mesure.
+import { trackEvent } from "./consent";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -66,7 +69,8 @@ export function initContactForm() {
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.ok) throw new Error(result.error || "Envoi impossible");
 
-      form.reset();
+            form.reset();
+      trackEvent("generate_lead", { form_subject: values.subject });
       setStatus("Merci, votre message est bien parti. Je reviens vers vous rapidement.", "success");
     } catch (error) {
       setStatus(
