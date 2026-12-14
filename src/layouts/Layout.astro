@@ -1,15 +1,33 @@
 ---
 import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import "../styles/fonts.css";
 import "../styles/variables.css";
 
 interface Props {
   title: string;
   description?: string;
+  // image de partage (LinkedIn, WhatsApp…) : chemin du site ou adresse complète
+  image?: string | null;
+  // page à ne pas référencer (404)
+  noindex?: boolean;
   isHome?: boolean;
   headerVariant?: "light" | "dark";
   pageLabel?: string;
 }
-const { title, description = "Zanith — développement web et media buying, Bruxelles.", isHome = false, headerVariant = "light", pageLabel } = Astro.props;
+const {
+  title,
+  description = "Zanith — développement web et media buying, Bruxelles.",
+  image,
+  noindex = false,
+  isHome = false,
+  headerVariant = "light",
+  pageLabel,
+} = Astro.props;
+
+const site = Astro.site ?? new URL("https://zanith.be");
+const canonical = new URL(Astro.url.pathname, site).href;
+const shareImage = new URL(image || "/og-image.png", site).href;
 ---
 
 <!doctype html>
@@ -19,13 +37,31 @@ const { title, description = "Zanith — développement web et media buying, Bru
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+
+    <!-- Icônes -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#08080e" />
+
+    <!-- Partage sur les réseaux (Open Graph) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Zanith" />
+    <meta property="og:locale" content="fr_BE" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={shareImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={shareImage} />
   </head>
   <body>
     <Header startInIntro={isHome} variant={headerVariant} pageLabel={pageLabel} />
     <main><slot /></main>
+    <Footer />
     <script>
       import { initSmoothScroll } from "../scripts/smooth-scroll";
       initSmoothScroll();

@@ -83,8 +83,12 @@ const subjects = [
             <span data-contact-submit-label>Envoyer</span>
             <span aria-hidden="true">→</span>
           </button>
-          <p class="ct-status" role="status" aria-live="polite" data-contact-status></p>
+                    <p class="ct-status" role="status" aria-live="polite" data-contact-status></p>
         </div>
+        <p class="ct-privacy">
+          Vos données servent uniquement à répondre à votre demande.{" "}
+          <a href="/mentions-legales#donnees">Politique de confidentialité</a>
+        </p>
       </form>
     </div>
   </section>
@@ -302,6 +306,17 @@ const subjects = [
     margin: 0;
     font-size: 0.95rem;
   }
+
+    .ct-privacy {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    opacity: 0.6;
+  }
+  .ct-privacy a {
+    text-underline-offset: 0.2em;
+  }
+  
   .ct-status.is-error {
     color: var(--color-orange);
   }

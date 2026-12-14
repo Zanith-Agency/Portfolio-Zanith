@@ -1,0 +1,118 @@
+---
+// Page 404 : affichée pour toute adresse qui n'existe pas.
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout
+  title="Page introuvable — Zanith"
+  description="Cette page n'existe pas ou a été déplacée."
+  noindex
+  headerVariant="dark"
+  pageLabel="404"
+>
+  <section class="nf" data-header-theme="dark" aria-labelledby="nf-title">
+    <p class="nf-code" aria-hidden="true">404</p>
+    <div class="nf-content">
+      <span class="nf-kicker">Erreur 404</span>
+      <h1 class="nf-title" id="nf-title">Cette boutique<br />n'existe pas.</h1>
+      <p class="nf-text">
+        La page que vous cherchez n'existe pas ou a été déplacée. Le plan des projets, lui, est toujours là.
+      </p>
+      <div class="nf-actions">
+        <a class="nf-btn nf-btn--main" href="/projets">Voir tous les projets <span aria-hidden="true">→</span></a>
+        <a class="nf-btn" href="/">Retour à l'accueil</a>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .nf {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 100svh;
+    overflow: hidden;
+    background: var(--color-night);
+    color: var(--color-cream);
+  }
+
+  /* « 404 » géant en fond */
+  .nf-code {
+    position: absolute;
+    right: -0.05em;
+    bottom: -0.18em;
+    margin: 0;
+    font-weight: 800;
+    font-size: clamp(12rem, 42vw, 40rem);
+    line-height: 1;
+    letter-spacing: -0.05em;
+    color: color-mix(in srgb, var(--color-cream) 6%, transparent);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .nf-content {
+    position: relative;
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 8rem var(--container-padding) 5rem;
+  }
+  .nf-kicker {
+    display: block;
+    margin-bottom: 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+  }
+  .nf-title {
+    margin: 0;
+    font-weight: 800;
+    font-size: clamp(2.6rem, 8vw, 6.5rem);
+    line-height: 0.92;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+  }
+  .nf-text {
+    max-width: 30rem;
+    margin: 1.5rem 0 2.25rem;
+    font-weight: 300;
+    font-size: clamp(1rem, 1.3vw, 1.2rem);
+    line-height: 1.6;
+    opacity: 0.8;
+  }
+
+  .nf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .nf-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.9rem 1.6rem;
+    border: 1px solid color-mix(in srgb, var(--color-cream) 40%, transparent);
+    border-radius: 999px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.3s var(--ease-default), color 0.3s var(--ease-default), border-color 0.3s var(--ease-default);
+  }
+  .nf-btn:hover,
+  .nf-btn:focus-visible {
+    border-color: var(--color-cream);
+  }
+  .nf-btn--main {
+    border-color: var(--color-cream);
+    background: var(--color-cream);
+    color: var(--color-night);
+  }
+  .nf-btn--main:hover,
+  .nf-btn--main:focus-visible {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+</style>

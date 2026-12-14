@@ -1,0 +1,309 @@
+---
+// Mentions légales + politique de confidentialité (RGPD) + cookies.
+// Seule page du site où figure l'adresse complète (obligation légale
+// d'identification de l'entreprise).
+// À METTRE À JOUR si on ajoute un outil de mesure (GA4, Meta Pixel…) :
+// section « Cookies » + bannière de consentement.
+import Layout from "../layouts/Layout.astro";
+
+const updated = "14 décembre 2026";
+
+const sections = [
+  { id: "editeur", label: "Éditeur du site" },
+  { id: "hebergement", label: "Hébergement" },
+  { id: "propriete", label: "Propriété intellectuelle" },
+  { id: "donnees", label: "Données personnelles" },
+  { id: "cookies", label: "Cookies" },
+];
+---
+
+<Layout
+  title="Mentions légales & confidentialité — Zanith"
+  description="Mentions légales du site zanith.be, politique de confidentialité (RGPD) et utilisation des cookies."
+  pageLabel="Mentions légales"
+>
+  <article class="lg" data-header-theme="light">
+    <header class="lg-head">
+      <span class="lg-kicker">Informations légales</span>
+      <h1 class="lg-title">Mentions légales<br />&amp; confidentialité.</h1>
+      <p class="lg-updated">Dernière mise à jour : {updated}</p>
+    </header>
+
+    <div class="lg-grid">
+      <nav class="lg-toc" aria-label="Sommaire">
+        <ol>
+          {sections.map((section, index) => (
+            <li>
+              <a href={`#${section.id}`}>
+                <span>{String(index + 1).padStart(2, "0")}</span>
+                {section.label}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+
+      <div class="lg-body">
+        <section id="editeur">
+          <h2><span>01</span>Éditeur du site</h2>
+          <p>Le site zanith.be est édité par :</p>
+          <dl class="lg-facts">
+            <div><dt>Nom</dt><dd>Nadir Gherich, entrepreneur indépendant, sous le nom commercial Zanith</dd></div>
+            <div><dt>Adresse</dt><dd>Rue de Heembeek 267, 1120 Neder-Over-Heembeek (Bruxelles), Belgique</dd></div>
+            <div><dt>Numéro d'entreprise (BCE)</dt><dd>1038.034.909</dd></div>
+            <div><dt>TVA</dt><dd>Régime particulier de franchise des petites entreprises — TVA non applicable</dd></div>
+            <div><dt>Email</dt><dd><a href="mailto:contact@zanith.be">contact@zanith.be</a></dd></div>
+            <div><dt>Téléphone</dt><dd><a href="tel:+32488697108">+32 488 69 71 08</a></dd></div>
+            <div><dt>Responsable de la publication</dt><dd>Nadir Gherich</dd></div>
+          </dl>
+        </section>
+
+        <section id="hebergement">
+          <h2><span>02</span>Hébergement</h2>
+          <p>
+            Le site est hébergé par Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis
+            (<a href="https://vercel.com" rel="noopener">vercel.com</a>).
+          </p>
+        </section>
+
+        <section id="propriete">
+          <h2><span>03</span>Propriété intellectuelle</h2>
+          <p>
+            Les textes, le design et le code de ce site sont la propriété de Zanith, sauf mention contraire.
+            Toute reproduction, même partielle, nécessite une autorisation écrite préalable.
+          </p>
+          <p>
+            Les noms, logos et visuels des projets présentés appartiennent à leurs propriétaires respectifs
+            et sont montrés à titre de références.
+          </p>
+        </section>
+
+        <section id="donnees">
+          <h2><span>04</span>Données personnelles</h2>
+          <p>
+            Zanith traite vos données personnelles dans le respect du Règlement général sur la protection
+            des données (RGPD).
+          </p>
+
+          <h3>Responsable du traitement</h3>
+          <p>Nadir Gherich (Zanith), joignable à <a href="mailto:contact@zanith.be">contact@zanith.be</a>.</p>
+
+          <h3>Données collectées</h3>
+          <p>
+            Uniquement celles que vous envoyez via le formulaire de contact : le type de besoin, votre nom,
+            votre adresse email et votre message. Le site ne propose ni compte utilisateur ni newsletter.
+          </p>
+
+          <h3>Pourquoi</h3>
+          <p>
+            Pour répondre à votre demande et, si vous le souhaitez, préparer une proposition ou un devis.
+            Base légale : les mesures précontractuelles prises à votre demande et l'intérêt légitime à
+            répondre aux messages reçus (article 6.1, b et f, du RGPD).
+          </p>
+
+          <h3>Qui y a accès</h3>
+          <p>
+            Vos données ne sont ni vendues ni cédées. Pour fonctionner, le site s'appuie sur des
+            prestataires techniques : Vercel (hébergement), Resend (envoi du message du formulaire par
+            email) et Google Workspace (messagerie professionnelle). Ces prestataires peuvent traiter des
+            données en dehors de l'Union européenne, notamment aux États-Unis ; ces transferts sont encadrés
+            par les garanties prévues par le RGPD (clauses contractuelles types de la Commission européenne
+            ou cadre de protection des données UE–États-Unis).
+          </p>
+          <p>
+            Comme tout hébergeur, Vercel enregistre aussi des données techniques de connexion (adresse IP,
+            type de navigateur) pour assurer la sécurité et le bon fonctionnement du site.
+          </p>
+
+          <h3>Combien de temps</h3>
+          <p>
+            Le temps nécessaire pour traiter votre demande et assurer le suivi de nos échanges, et au
+            maximum 3 ans après notre dernier contact.
+          </p>
+
+          <h3>Vos droits</h3>
+          <p>
+            Vous pouvez à tout moment demander l'accès à vos données, leur rectification, leur effacement,
+            la limitation de leur traitement, leur portabilité, ou vous opposer à leur traitement, en
+            écrivant à <a href="mailto:contact@zanith.be">contact@zanith.be</a>. Si vous estimez que vos
+            droits ne sont pas respectés, vous pouvez introduire une plainte auprès de l'Autorité de
+            protection des données, Rue de la Presse 35, 1000 Bruxelles
+            (<a href="https://www.autoriteprotectiondonnees.be" rel="noopener">autoriteprotectiondonnees.be</a>).
+          </p>
+        </section>
+
+        <section id="cookies">
+          <h2><span>05</span>Cookies</h2>
+          <p>
+            Ce site n'utilise aucun cookie publicitaire ni de mesure d'audience, et ne charge aucun service
+            tiers de suivi. Les polices de caractères sont hébergées sur le site lui-même.
+          </p>
+          <p>
+            Il utilise seulement le stockage de session de votre navigateur, à des fins purement techniques :
+            ne pas rejouer l'animation d'accueil à chaque visite de la page et enchaîner les transitions
+            entre les pages. Ces informations ne vous identifient pas et sont effacées à la fermeture de
+            l'onglet.
+          </p>
+        </section>
+      </div>
+    </div>
+  </article>
+
+  <script>
+    import { initHeaderTheme } from "../scripts/header-theme";
+    initHeaderTheme();
+  </script>
+</Layout>
+
+<style>
+  .lg {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+  }
+
+  .lg-head {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: clamp(8rem, 18vh, 11rem) var(--container-padding) clamp(2.5rem, 5vw, 4rem);
+  }
+  .lg-kicker {
+    display: block;
+    margin-bottom: 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+  }
+  .lg-title {
+    margin: 0;
+    font-weight: 800;
+    font-size: clamp(2.4rem, 6.5vw, 5.5rem);
+    line-height: 0.92;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+  }
+  .lg-updated {
+    margin: 1.5rem 0 0;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    opacity: 0.6;
+  }
+
+  .lg-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 8fr);
+    gap: clamp(2rem, 5vw, 5rem);
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 var(--container-padding) clamp(5rem, 10vw, 8rem);
+  }
+
+  /* Sommaire (reste visible pendant la lecture) */
+  .lg-toc ol {
+    position: sticky;
+    top: 6rem;
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 1.5rem 0 0;
+    border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+    list-style: none;
+  }
+  .lg-toc a {
+    display: flex;
+    gap: 0.75rem;
+    text-decoration: none;
+    opacity: 0.75;
+    transition: opacity 0.3s var(--ease-default);
+  }
+  .lg-toc a:hover,
+  .lg-toc a:focus-visible {
+    opacity: 1;
+  }
+  .lg-toc span {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.6rem;
+    color: var(--accent);
+  }
+
+  .lg-body {
+    max-width: 46rem;
+  }
+  .lg-body section {
+    padding: 1.5rem 0 clamp(2.5rem, 5vw, 3.5rem);
+    border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+    scroll-margin-top: 2rem;
+  }
+  .lg-body h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    margin: 0 0 1.5rem;
+    font-weight: 800;
+    font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  .lg-body h2 span {
+    font-family: var(--font-mono);
+    font-weight: 400;
+    font-size: 0.8rem;
+    color: var(--accent);
+  }
+  .lg-body h3 {
+    margin: 1.75rem 0 0.5rem;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .lg-body p {
+    margin: 0 0 1rem;
+    line-height: 1.7;
+  }
+  .lg-body a {
+    text-underline-offset: 0.2em;
+  }
+
+  .lg-facts {
+    display: grid;
+    margin: 0;
+  }
+  .lg-facts div {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 1rem;
+    padding: 0.8rem 0;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+  }
+  .lg-facts dt {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    line-height: 1.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    opacity: 0.65;
+  }
+  .lg-facts dd {
+    margin: 0;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 800px) {
+    .lg-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .lg-toc ol {
+      position: static;
+    }
+    .lg-facts div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.2rem;
+    }
+  }
+</style>

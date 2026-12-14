@@ -1,0 +1,136 @@
+---
+// Pied de page, commun à toutes les pages (ajouté dans Layout.astro).
+// Volontairement sobre : marque, pages, coordonnées, mentions légales.
+// L'adresse exacte n'apparaît PAS ici (seulement sur /mentions-legales).
+const year = new Date().getFullYear();
+
+const pages = [
+  { label: "Accueil", href: "/" },
+  { label: "Projets", href: "/projets" },
+  { label: "Compétences", href: "/competences" },
+  { label: "Contact", href: "/contact" },
+];
+---
+
+<footer class="ft" data-header-theme="dark">
+  <div class="ft-inner">
+    <div class="ft-brand">
+      <a href="/" class="ft-logo">Zanith</a>
+      <p class="ft-tagline">Développement web<br />&amp; media buying, à Bruxelles.</p>
+    </div>
+
+    <nav class="ft-col" aria-label="Pages du site">
+      <p class="ft-label">Pages</p>
+      <ul>
+        {pages.map((page) => (
+          <li><a href={page.href}>{page.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="ft-col">
+      <p class="ft-label">Contact</p>
+      <ul>
+        <li><a href="mailto:contact@zanith.be">contact@zanith.be</a></li>
+        <li><a href="tel:+32488697108">+32 488 69 71 08</a></li>
+        <li>Bruxelles, Belgique</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="ft-bottom">
+    <p>© {year} Zanith — Nadir Gherich · BCE 1038.034.909</p>
+    <a href="/mentions-legales">Mentions légales &amp; confidentialité</a>
+  </div>
+</footer>
+
+<style>
+  .ft {
+    position: relative;
+    background: var(--color-night);
+    color: var(--color-cream);
+    border-top: 1px solid color-mix(in srgb, var(--color-cream) 12%, transparent);
+  }
+
+  .ft-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 3fr) minmax(0, 3fr);
+    gap: clamp(2rem, 5vw, 4rem);
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: clamp(3.5rem, 8vw, 6rem) var(--container-padding) clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .ft-logo {
+    font-weight: 800;
+    font-size: clamp(2.6rem, 6vw, 4.5rem);
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .ft-tagline {
+    margin: 1.1rem 0 0;
+    font-weight: 300;
+    font-size: 1.05rem;
+    line-height: 1.5;
+    opacity: 0.7;
+  }
+
+  .ft-label {
+    margin: 0 0 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+  }
+  .ft-col ul {
+    display: grid;
+    gap: 0.55rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 1rem;
+  }
+  .ft-col a,
+  .ft-bottom a {
+    text-decoration: none;
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+    transition: background-size 0.4s var(--ease-default);
+  }
+  .ft-col a:hover,
+  .ft-col a:focus-visible,
+  .ft-bottom a:hover,
+  .ft-bottom a:focus-visible {
+    background-size: 100% 1px;
+  }
+
+  .ft-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 1.5rem var(--container-padding) 2rem;
+    border-top: 1px solid color-mix(in srgb, var(--color-cream) 12%, transparent);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    opacity: 0.65;
+  }
+  .ft-bottom p {
+    margin: 0;
+  }
+
+  @media (max-width: 800px) {
+    .ft-inner {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .ft-brand {
+      grid-column: 1 / -1;
+    }
+  }
+</style>
