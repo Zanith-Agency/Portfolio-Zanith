@@ -145,7 +145,13 @@ const sections = [
   .map((section, index) => ({ ...section, number: String(index + 1).padStart(2, "0") }));
 ---
 
-<Layout title={`${project.title} — Zanith`} pageLabel="Projets" headerVariant="dark">
+<Layout
+  title={`${project.title} — Zanith`}
+  description={project.summary || project.tagline || `${project.title} : un projet Zanith.`}
+  image={project.image_path}
+  pageLabel="Projets"
+  headerVariant="dark"
+>
   <!--
     Arrivée depuis l'accueil (ou le projet précédent) : si la page
     d'avant a laissé le marqueur de transition, on ferme l'introduction

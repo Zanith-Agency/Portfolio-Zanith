@@ -31,7 +31,13 @@ const spotlightData = projects.map((project) => ({
 const spotlightJson = JSON.stringify(spotlightData).replace(/</g, "\\u003c");
 ---
 
-<Layout title="Zanith — Nadir Gherich" isHome headerVariant="dark" pageLabel="Accueil">
+<Layout
+  title="Zanith — Développement web & media buying à Bruxelles"
+  description="Zanith, c'est Nadir Gherich : sites web sur mesure et campagnes Google Ads et Meta Ads pour les entreprises, depuis Bruxelles."
+  isHome
+  headerVariant="dark"
+  pageLabel="Accueil"
+>
   <!-- Toute la page monte ensemble à la fin de l'intro (intro.js) -->
   <div class="home" data-reveal-after-intro>
     <!-- ============ Hero ============ -->

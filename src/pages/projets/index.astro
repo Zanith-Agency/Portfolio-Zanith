@@ -18,7 +18,11 @@ const sectorOf = (p: (typeof projects)[number]) => (p.site_type || p.category ||
 const sectorCount = new Set(projects.map((p) => sectorOf(p).toLowerCase())).size;
 ---
 
-<Layout title="Projets — Zanith" pageLabel="Travail">
+<Layout
+  title="Projets — Zanith"
+  description="Tous les projets Zanith : sites web et campagnes réalisés pour des entreprises, à parcourir sur un plan ou en liste."
+  pageLabel="Travail"
+>
   <div class="pj" data-pj>
     <header class="pj-head" data-header-theme="light">
       <span class="pj-kicker">Travail</span>
